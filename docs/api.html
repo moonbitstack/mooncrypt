@@ -2583,7 +2583,7 @@
 </div>
 <div class="item" id="sign-ed25519-publickey-new">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>new</div>
-<div class="body"><div class="sig">pub fn PublicKey::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Read a public key from its 32 compressed bytes.</p></div>
+<div class="body"><div class="sig">pub fn PublicKey::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Read a public key from its 32 compressed bytes. Bytes that decode to no point of the curve are refused.</p></div>
 </div>
 <div class="item" id="sign-ed25519-publickey-verify">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>verify</div>

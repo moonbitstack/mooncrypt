@@ -240,6 +240,8 @@ pub fn PublicKey::new(point : BytesView) -> PublicKey raise @spec.Broken {
 
 ///|
 fn on_curve(x : BigInt, y : BigInt) -> Bool {
+  x < curve.p &&
+  y < curve.p &&
   field(y * y) == field(x * x * x + curve.a * x + curve.b)
 }
 

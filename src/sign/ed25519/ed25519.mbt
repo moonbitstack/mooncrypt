@@ -29,7 +29,8 @@ pub let key_size : Int32 = 32
 pub let sig_size : Int32 = 64
 
 ///|
-/// Read a public key from its 32 compressed bytes.
+/// Read a public key from its 32 compressed bytes. Bytes that decode to no point
+/// of the curve are refused.
 pub fn PublicKey::new(raw : BytesView) -> PublicKey raise @spec.Broken {
   guard raw.length() == key_size else {
     raise @spec.Size(want=key_size, got=raw.length())
@@ -108,8 +109,8 @@ pub fn PrivateKey::bytes(self : PrivateKey) -> Bytes {
 ///|
 /// The verification key that matches this signing key: `A = [s]B`.
 pub fn PrivateKey::public(self : PrivateKey) -> PublicKey {
-  let raw = encode(mul(self.scalar, base))
-  { raw, point: decode(raw[:]), }
+  let point = mul(self.scalar, base)
+  { raw: encode(point), point, }
 }
 
 ///|
@@ -156,7 +157,7 @@ pub impl @spec.Verifier for PublicKey with fn verify(
   if s >= l {
     return false
   }
-  let r_pt = decode(sig[0:32])
+  let r_pt = decode(sig[0:32]) catch { _ => return false }
   let k = mod_l(
     le_int(@sha2.hash(join([sig[0:32], self.raw[:], msg])[:], kind=Sha512)[:]),
   )
@@ -241,8 +242,9 @@ fn is_odd(a : @field25519.Fe) -> Bool {
 }
 
 ///|
-/// Recover `x` from `y`: `x² = (y² - 1)/(d·y² + 1)`, taking the even root.
-fn x_of(y : @field25519.Fe) -> @field25519.Fe {
+/// Recover `x` from `y`: `x² = (y² - 1)/(d·y² + 1)`, taking the even root. `None`
+/// when the quotient has no square root, so no point has this `y`.
+fn x_of(y : @field25519.Fe) -> @field25519.Fe? {
   let yy = @field25519.sqr(y)
   let yy1 = @field25519.sub(yy, @field25519.one)
   let dy1 = @field25519.add(@field25519.mul(d, yy), @field25519.one)
@@ -250,11 +252,14 @@ fn x_of(y : @field25519.Fe) -> @field25519.Fe {
   let mut x = @field25519.pow_8(xx)
   if !@field25519.eq(@field25519.sqr(x), xx) {
     x = @field25519.mul(x, sqrt_m1)
+    if !@field25519.eq(@field25519.sqr(x), xx) {
+      return None
+    }
   }
   if is_odd(x) {
     x = @field25519.sub(zero, x)
   }
-  x
+  Some(x)
 }
 
 ///|
@@ -405,20 +410,22 @@ fn encode(pt : Point) -> Bytes {
 }
 
 ///|
-fn decode(s : BytesView) -> Point {
+/// RFC 8032 §5.1.3. Refused: a `y` at or above `p`, a `y` no point has, and the
+/// sign bit set on the two points whose `x` is zero.
+fn decode(s : BytesView) -> Point raise @spec.Broken {
   let raw = FixedArray::make(32, b'\x00')
   for i in 0..<32 {
     raw[i] = s[i]
   }
   let sign = (raw[31].to_int() >> 7) & 1
   raw[31] = (raw[31].to_int() & 0x7F).to_byte()
-  let y = @field25519.from_le_bytes(Bytes::from_array(raw)[:])
-  let even = x_of(y)
-  let x = if is_odd(even).to_int() != sign {
-    @field25519.sub(zero, even)
-  } else {
-    even
+  let bytes = Bytes::from_array(raw)
+  let y = @field25519.from_le_bytes(bytes[:])
+  guard @field25519.to_le_bytes(y) == bytes && x_of(y) is Some(even) else {
+    raise @spec.Weak
   }
+  guard !(@field25519.eq(even, zero) && sign == 1) else { raise @spec.Weak }
+  let x = if sign == 1 { @field25519.sub(zero, even) } else { even }
   { x, y, }
 }
 

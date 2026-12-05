@@ -188,7 +188,7 @@ pub fn blockwise(
   }
   let out = Buffer(capacity=input.length())
   for i in 0..<(input.length() / size) {
-    out.write_bytes(each(input[i * size:(i + 1) * size]))
+    out.write_bytesview(each(input[i * size:(i + 1) * size]))
   }
   out.to_bytes()
 }

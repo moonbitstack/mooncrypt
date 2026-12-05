@@ -35,8 +35,8 @@ pub fn length_of(n : Int32) -> Bytes {
 pub fn tlv(tag : Int32, value : Bytes) -> Bytes {
   let buf = Buffer()
   buf.write_byte(tag.to_byte())
-  buf.write_bytes(length_of(value.length())[:])
-  buf.write_bytes(value[:])
+  buf.write_bytesview(length_of(value.length())[:])
+  buf.write_bytesview(value[:])
   buf.to_bytes()
 }
 
@@ -55,7 +55,7 @@ pub fn integer(magnitude : Bytes) -> Bytes {
   let value = if (stripped[0].to_int() & 0x80) != 0 {
     let buf = Buffer()
     buf.write_byte(b'\x00')
-    buf.write_bytes(stripped[:])
+    buf.write_bytesview(stripped[:])
     buf.to_bytes()
   } else {
     stripped
@@ -95,7 +95,7 @@ pub fn oid(arcs : Array[Int32]) -> Bytes {
 pub fn bit_string(content : Bytes) -> Bytes {
   let buf = Buffer()
   buf.write_byte(b'\x00')
-  buf.write_bytes(content[:])
+  buf.write_bytesview(content[:])
   tlv(0x03, buf.to_bytes())
 }
 
@@ -110,7 +110,7 @@ pub fn octet_string(content : Bytes) -> Bytes {
 pub fn sequence(elements : Array[Bytes]) -> Bytes {
   let buf = Buffer()
   for e in elements {
-    buf.write_bytes(e[:])
+    buf.write_bytesview(e[:])
   }
   tlv(0x30, buf.to_bytes())
 }
@@ -120,7 +120,7 @@ pub fn sequence(elements : Array[Bytes]) -> Bytes {
 pub fn set_of(elements : Array[Bytes]) -> Bytes {
   let buf = Buffer()
   for e in elements {
-    buf.write_bytes(e[:])
+    buf.write_bytesview(e[:])
   }
   tlv(0x31, buf.to_bytes())
 }

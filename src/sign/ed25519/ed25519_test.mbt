@@ -100,3 +100,33 @@ test "a key of the wrong length is refused" {
   assert_eq(@ed25519.key_size, 32)
   assert_eq(@ed25519.sig_size, 64)
 }
+
+///|
+/// RFC 8032 §5.1.3 lists three encodings no point has. The signature is
+/// Wycheproof's tcId 151: `R` encodes `y = 1` with the sign bit set.
+test "an encoding no point has is refused" {
+  let pk = @ed25519.PublicKey::new(
+    raw("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")[:],
+  )
+  let sig = raw(
+    "0100000000000000000000000000000000000000000000000000000000000080c803ee1f2342aa96ff698a393d1ab5e66f3eda101d6d120b394c3fd32c117d0a",
+  )
+  assert_false(pk.verify(raw("313233343030")[:], sig[:]))
+  let none = [
+    // y = 1 with the sign bit set
+    "0100000000000000000000000000000000000000000000000000000000000080",
+    // y = p + 1, the same residue as y = 1
+     "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    // y = 2: the quotient has no square root
+     "0200000000000000000000000000000000000000000000000000000000000000",
+  ]
+  for point in none {
+    let refused = try @ed25519.PublicKey::new(raw(point)[:]) catch {
+      @spec.Weak => true
+      _ => false
+    } noraise {
+      _ => false
+    }
+    assert_true(refused)
+  }
+}

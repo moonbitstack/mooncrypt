@@ -260,3 +260,29 @@ test "a wider digest than the curve is truncated" {
   let paired = @ecdsa.PublicKey::new(sk.public().bytes()[:])
   assert_false(paired.verify(b"wide"[:], sig[:]))
 }
+
+///|
+/// SEC 1 §2.3.4: both coordinates are below `p`. The second key is the first with
+/// `x` written as `x + p`, the same residue in the same 32 octets.
+test "a coordinate at or above p is refused" {
+  let good = raw(
+    "040000000000000000000000000000000000000000000000000000000000000005459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc",
+  )
+  let bad = raw(
+    "04ffffffff00000001000000000000000000000001000000000000000000000004459243b9aa581806fe913bce99817ade11ca503c64d9a3c533415c083248fbcc",
+  )
+  assert_eq(@ecdsa.PublicKey::new(good[:]).bytes(), good)
+  let by_point = try @ecdsa.PublicKey::new(bad[:]) catch {
+    @spec.Tag => true
+    _ => false
+  } noraise {
+    _ => false
+  }
+  let by_xy = try @ecdsa.PublicKey::of_xy(bad[1:33], bad[33:]) catch {
+    @spec.Tag => true
+    _ => false
+  } noraise {
+    _ => false
+  }
+  assert_true(by_point && by_xy)
+}

@@ -115,8 +115,8 @@ fn number(digest : Bytes) -> BigInt {
 /// k = SHA1(N | PAD(g)), the SRP-6 multiplier.
 fn Group::multiplier(self : Group) -> BigInt {
   let buf = Buffer()
-  buf.write_bytes(minimal(self.prime()))
-  buf.write_bytes(self.pad(self.generator()))
+  buf.write_bytesview(minimal(self.prime()))
+  buf.write_bytesview(self.pad(self.generator()))
   number(@sha1.hash(buf.to_bytes()[:]))
 }
 
@@ -124,8 +124,8 @@ fn Group::multiplier(self : Group) -> BigInt {
 /// u = SHA1(PAD(A) | PAD(B)), which binds the secret to both public values.
 fn Group::scrambler(self : Group, a : BigInt, b : BigInt) -> BigInt {
   let buf = Buffer()
-  buf.write_bytes(self.pad(a))
-  buf.write_bytes(self.pad(b))
+  buf.write_bytesview(self.pad(a))
+  buf.write_bytesview(self.pad(b))
   number(@sha1.hash(buf.to_bytes()[:]))
 }
 
@@ -142,7 +142,7 @@ fn exponent(
   inner.write_bytesview(password)
   let outer = Buffer()
   outer.write_bytesview(salt)
-  outer.write_bytes(@sha1.hash(inner.to_bytes()[:]))
+  outer.write_bytesview(@sha1.hash(inner.to_bytes()[:]))
   number(@sha1.hash(outer.to_bytes()[:]))
 }
 

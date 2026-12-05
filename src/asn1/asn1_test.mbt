@@ -81,8 +81,8 @@ test "der: an element splits into its contents and the bytes a signature covers"
 ///|
 test "der: the long form reads its length from as many octets as it claims (X.690 §8.1.3)" {
   let long = Buffer()
-  long.write_bytes(b"\x04\x81\x80"[:])
-  long.write_bytes(Bytes::make(128, b'\x41')[:])
+  long.write_bytesview(b"\x04\x81\x80"[:])
+  long.write_bytesview(Bytes::make(128, b'\x41')[:])
   assert_eq(@asn1.read(long.to_bytes()[:]).octets().length(), 128)
 }
 

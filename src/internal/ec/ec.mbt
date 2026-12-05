@@ -227,9 +227,11 @@ pub fn inv(a : BigInt, modulus : BigInt) -> BigInt {
 }
 
 ///|
+/// Whether `(x, y)` is a point of the curve. SEC 1 §2.3.4 wants both coordinates
+/// below `p`, so a coordinate written as `x + p` is refused rather than reduced.
 pub fn on_curve(c : Curve, x : BigInt, y : BigInt) -> Bool {
   let q = params(c)
-  mod_p(c, y * y) == mod_p(c, x * x * x + q.a * x + q.b)
+  x < q.p && y < q.p && mod_p(c, y * y) == mod_p(c, x * x * x + q.a * x + q.b)
 }
 
 ///|
@@ -363,9 +365,7 @@ pub fn decode(c : Curve, point : BytesView) -> Point raise @spec.Broken {
   } else {
     raise @spec.Size(want=1 + 2 * size, got=point.length())
   }
-  guard x < params(c).p && y < params(c).p && on_curve(c, x, y) else {
-    raise @spec.Tag
-  }
+  guard on_curve(c, x, y) else { raise @spec.Tag }
   { x, y, zero: false, }
 }
 

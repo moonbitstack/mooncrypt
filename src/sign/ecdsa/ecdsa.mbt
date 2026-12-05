@@ -47,20 +47,7 @@ pub fn PublicKey::with_hash(
   hash : () -> &@spec.Hash,
   curve~ : Curve = P256,
 ) -> PublicKey raise @spec.Broken {
-  let size = curve.size()
-  let (x, y) = if point.length() == 1 + 2 * size && point[0] == b'\x04' {
-    (
-      BigInt::from_octets(point[1:1 + size]),
-      BigInt::from_octets(point[1 + size:]),
-    )
-  } else if point.length() == 1 + size &&
-    (point[0] == b'\x02' || point[0] == b'\x03') {
-    let x = BigInt::from_octets(point[1:])
-    (x, @ec.y_of(curve, x, point[0] == b'\x03'))
-  } else {
-    raise @spec.Size(want=1 + 2 * size, got=point.length())
-  }
-  guard @ec.on_curve(curve, x, y) else { raise @spec.Tag }
+  let { x, y, .. } = @ec.decode(curve, point)
   { curve, hash, x, y, }
 }
 
