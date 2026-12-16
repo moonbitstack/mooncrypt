@@ -82,22 +82,41 @@ jobs:
         run: python3 scripts/check_snippets.py
 
   bench-size:
-    name: Native bench & Wasm size gate
-    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: moonbitlang/setup-moonbit@v1
-      - name: native benchmarks
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: moon bench
         run: moon bench --target native
+
       - name: wasm release size gate
         run: |
           set -e
-          moon build --release --target wasm
-          moon build --release --target wasm-gc
+          moon build --target wasm --release
+          moon build --target wasm-gc --release
           python3 -c '
           import pathlib, sys
           limit = 524288
-          files = list(pathlib.Path("_build").rglob("*.wasm")) + list(pathlib.Path("_build").rglob("*.wasm-gc"))
+          files = []
+          for t in ("wasm", "wasm-gc"):
+              root = pathlib.Path("_build") / t / "release" / "build"
+              if root.exists():
+                  files.extend(sorted(root.rglob("*.wasm")))
           assert files, "no wasm artifacts built"
           for p in files:
               sz = p.stat().st_size
