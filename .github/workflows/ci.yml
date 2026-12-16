@@ -80,3 +80,29 @@ jobs:
       - name: the code in the docs compiles
         if: runner.os == 'Linux'
         run: python3 scripts/check_snippets.py
+
+  bench-size:
+    name: Native bench & Wasm size gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: moonbitlang/setup-moonbit@v1
+      - name: native benchmarks
+        run: moon bench --target native
+      - name: wasm release size gate
+        run: |
+          set -e
+          moon build --release --target wasm
+          moon build --release --target wasm-gc
+          python3 -c '
+          import pathlib, sys
+          limit = 524288
+          files = list(pathlib.Path("_build").rglob("*.wasm")) + list(pathlib.Path("_build").rglob("*.wasm-gc"))
+          assert files, "no wasm artifacts built"
+          for p in files:
+              sz = p.stat().st_size
+              print(f"{sz:8d} {p}")
+              if sz > limit:
+                  print(f"FAIL: {p} ({sz} B) exceeds {limit} B", file=sys.stderr)
+                  sys.exit(1)
+          '
