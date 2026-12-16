@@ -125,8 +125,16 @@ test "panic on a context longer than the standard allows" {
 }
 
 ///|
-test "panic on a seed of the wrong length" {
-  ignore(@mldsa.PrivateKey::from_seed(kind=@mldsa.D44, b"\x00"))
+test "refuse a seed of the wrong length" {
+  assert_true(
+    try {
+      ignore(@mldsa.PrivateKey::from_seed(kind=@mldsa.D44, b"\x00"))
+      false
+    } catch {
+      @spec.Size(..) => true
+      _ => false
+    },
+  )
 }
 
 ///|

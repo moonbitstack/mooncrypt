@@ -56,14 +56,22 @@ test "a ciphertext that was tampered with yields a different secret, not a failu
 }
 
 ///|
-test "panic on a ciphertext of the wrong length" {
+test "refuse a ciphertext of the wrong length" {
   let key = @mlkem.PrivateKey::from_seed(
     kind=@mlkem.K512,
     @base16.decode_lossy(
       "33333333333333333333333333333333333333333333333333333333333333334444444444444444444444444444444444444444444444444444444444444444",
     )[:],
   )
-  ignore(key.decapsulate(b"\x00\x00\x00"))
+  assert_true(
+    try {
+      ignore(key.decapsulate(b"\x00\x00\x00"))
+      false
+    } catch {
+      @spec.Size(..) => true
+      _ => false
+    },
+  )
 }
 
 ///|
@@ -131,6 +139,14 @@ test "the Kem contract reports the lengths the sets are defined by" {
 }
 
 ///|
-test "panic on a seed of the wrong length" {
-  ignore(@mlkem.PrivateKey::from_seed(kind=@mlkem.K512, b"\x00"))
+test "refuse a seed of the wrong length" {
+  assert_true(
+    try {
+      ignore(@mlkem.PrivateKey::from_seed(kind=@mlkem.K512, b"\x00"))
+      false
+    } catch {
+      @spec.Size(..) => true
+      _ => false
+    },
+  )
 }

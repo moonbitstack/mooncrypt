@@ -110,6 +110,14 @@ test "a signing key read from its bytes signs what it signed before" {
 }
 
 ///|
-test "panic on a seed of the wrong length" {
-  ignore(@slhdsa.PrivateKey::from_seed(kind=@slhdsa.Sha2_128f, b"\x00"))
+test "refuse a seed of the wrong length" {
+  assert_true(
+    try {
+      ignore(@slhdsa.PrivateKey::from_seed(kind=@slhdsa.Sha2_128f, b"\x00"))
+      false
+    } catch {
+      @spec.Size(..) => true
+      _ => false
+    },
+  )
 }
