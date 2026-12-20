@@ -81,6 +81,33 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 scripts/check_snippets.py
 
+  conformance:
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: post install
+        run: |
+          moon version --all
+          moon update
+
+      - name: Wycheproof and vector conformance
+        run: |
+          moon test --target native -p moonbitstack/mooncrypt/aead/gcm -f wycheproof_test.mbt
+          moon test --target native -p moonbitstack/mooncrypt/aead/chachapoly -f wycheproof_test.mbt
+          moon test --target wasm-gc -p moonbitstack/mooncrypt/aead/gcm
+          moon test --target wasm-gc -p moonbitstack/mooncrypt/aead/chachapoly
+
   bench-size:
     permissions:
       contents: read
