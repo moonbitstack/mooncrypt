@@ -1,6 +1,6 @@
 name = "moonbitstack/mooncrypt"
 
-version = "0.5.4"
+version = "0.5.5"
 
 readme = "README.md"
 
@@ -95,7 +95,7 @@ keywords = [
 description = "Cryptographic algorithms for MoonBit, one per package."
 
 import {
-  "moonbitstack/moonbase@0.5.3",
+  "moonbitstack/moonbase@0.6.0",
   "moonbitstack/moondate@0.2.3",
   "moonbitstack/moonseed@0.2.2",
 }
