@@ -1,0 +1,3 @@
+predicate valid_tag_len(n : Int) {
+  n >= 4 && n <= 16
+}

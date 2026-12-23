@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/mooncrypt/laws"
+
+// Values
+pub fn clamp_tag_len(Int32) -> Int32
+
+pub fn remaining_cipher_budget(Int32, Int32) -> Int32
+
+pub fn valid_key_bits(Int32) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,6 +1,6 @@
 name = "moonbitstack/mooncrypt"
 
-version = "0.5.5"
+version = "0.6.0"
 
 readme = "README.md"
 
@@ -89,7 +89,10 @@ keywords = [
   "asn1",
   "der",
   "jwt",
-  "moonbit",
+  "openssl",
+  "ring",
+  "rustcrypto",
+  "noble-ciphers",
 ]
 
 description = "Cryptographic algorithms for MoonBit, one per package."

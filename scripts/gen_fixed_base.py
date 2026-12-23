@@ -14,7 +14,7 @@ The table is public data about the curve, so it is computed here and stored in
 Montgomery form — the same `R = 2^(32k)` the field uses — which keeps the
 runtime path free of conversions.
 
-Usage: python scripts/gen_fixed_base.py > src/internal/ec/fixed_base.mbt
+Usage: python scripts/gen_fixed_base.py > src/internal/ec/table.mbt
 """
 
 from __future__ import annotations
