@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/mooncrypt/sum/xxhash"
 
 import {
@@ -7,6 +7,14 @@ import {
 }
 
 // Values
+pub fn xxh128(BytesView, seed? : UInt64) -> (UInt64, UInt64)
+
+pub fn xxh128_secret(BytesView, BytesView) -> (UInt64, UInt64) raise @spec.Broken
+
+pub fn xxh3(BytesView, seed? : UInt64) -> UInt64
+
+pub fn xxh3_secret(BytesView, BytesView) -> UInt64 raise @spec.Broken
+
 pub fn xxhash(BytesView, kind? : Kind, seed? : UInt64) -> UInt64
 
 // Errors
@@ -44,6 +52,30 @@ pub fn Xxh::update(Self, BytesView) -> Unit
 pub fn Xxh::value(Self) -> UInt64
 pub fn Xxh::write(Self, BytesView) -> Unit
 pub impl @spec.Hash for Xxh
+
+type Xxh128
+pub fn Xxh128::block(Self) -> Int32
+pub fn Xxh128::finish(Self) -> Bytes
+pub fn Xxh128::new(seed? : UInt64) -> Self
+pub fn Xxh128::reset(Self) -> Unit
+pub fn Xxh128::size(Self) -> Int32
+pub fn Xxh128::update(Self, BytesView) -> Unit
+pub fn Xxh128::value(Self) -> (UInt64, UInt64)
+pub fn Xxh128::with_secret(BytesView) -> Self raise @spec.Broken
+pub fn Xxh128::write(Self, BytesView) -> Unit
+pub impl @spec.Hash for Xxh128
+
+type Xxh3
+pub fn Xxh3::block(Self) -> Int32
+pub fn Xxh3::finish(Self) -> Bytes
+pub fn Xxh3::new(seed? : UInt64) -> Self
+pub fn Xxh3::reset(Self) -> Unit
+pub fn Xxh3::size(Self) -> Int32
+pub fn Xxh3::update(Self, BytesView) -> Unit
+pub fn Xxh3::value(Self) -> UInt64
+pub fn Xxh3::with_secret(BytesView) -> Self raise @spec.Broken
+pub fn Xxh3::write(Self, BytesView) -> Unit
+pub impl @spec.Hash for Xxh3
 
 // Type aliases
 

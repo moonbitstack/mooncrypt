@@ -61,7 +61,7 @@
         <h1>Every package, in order</h1>
         <p class="lede">
           Generated from each package's interface file and the comments above its
-          declarations. 764 public declarations across 68
+          declarations. 819 public declarations across 68
           packages.
         </p>
       </div>
@@ -194,6 +194,10 @@
 <p class="lede">One-way functions, one shot or streamed</p>
 <section class="pkg">
 <div class="pkg-head"><span class="no">01</span><h2>blake2</h2><span class="path">moonbitstack/mooncrypt/hash/blake2</span></div><p class="pkg-note">BLAKE2b and BLAKE2s, RFC 7693: https://www.rfc-editor.org/rfc/rfc7693</p><p class="pkg-note">Both widths in one package because they are one design at two word sizes, exactly as SHA-2's two halves are. Keying, salting and personalisation are part of the parameter block, so a keyed BLAKE2 is a different function rather than a wrapper around the unkeyed one.</p>
+<div class="item" id="hash-blake2-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A BLAKE2 computation in progress, in whichever width.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-blake2-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
 <div class="body"><div class="sig">pub(all) enum Kind {
@@ -248,6 +252,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">02</span><h2>blake3</h2><span class="path">moonbitstack/mooncrypt/hash/blake3</span></div><p class="pkg-note">BLAKE3, the specification at https://github.com/BLAKE3-team/BLAKE3-specs</p><p class="pkg-note">One compression function, a binary tree of chunks, and an output that can be read to any length. The tree is built as the message arrives, so a hasher holds one chunk in progress and the roots of the subtrees already finished.</p>
+<div class="item" id="hash-blake3-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A BLAKE3 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-blake3-block">
 <div class="name"><span class="kind">let</span>block</div>
 <div class="body"><div class="sig">pub let block : Int32</div><p>The block length in bytes.</p></div>
@@ -315,6 +323,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">03</span><h2>md5</h2><span class="path">moonbitstack/mooncrypt/hash/md5</span></div><p class="pkg-note">MD5, RFC 1321: https://www.rfc-editor.org/rfc/rfc1321</p><p class="pkg-note">Kept for PostgreSQL's `md5` authentication and the long tail of legacy checksums, not because it is fit for new work.</p>
+<div class="item" id="hash-md5-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>An MD5 computation in progress.</p><p>MD5 is broken: collisions are minutes of work on a laptop and have been since 2005. It is here because PostgreSQL's `md5` authentication and a long tail of checksums and legacy file formats still speak it. Never use it to authenticate anything new — `mooncrypt/hash/sha2` is the replacement.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-md5-hasher-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>block</div>
 <div class="body"><div class="sig">pub fn Hasher::block(Self) -&gt; Int32</div></div>
@@ -346,6 +358,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">04</span><h2>ripemd</h2><span class="path">moonbitstack/mooncrypt/hash/ripemd</span></div><p class="pkg-note">RIPEMD-160, from the European RIPE project (Dobbertin, Bosselaers, Preneel, 1996).</p><p class="pkg-note">Two parallel lines of eighty rounds, mixed at the end rather than during: the design is MD4's compression function run twice with different constants and message orders, and the result combined across both lines. That is what makes it a different hash rather than a stronger MD4, and it is why the two lines cannot be computed separately.</p><p class="pkg-note">It is legacy. No new protocol should pick it — SHA-2 and SHA-3 are faster on every target that matters and have had far more attention — but Bitcoin's address format, OpenPGP fingerprints and a long tail of older systems all still name it, and a library that cannot compute it cannot interoperate.</p>
+<div class="item" id="hash-ripemd-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A RIPEMD-160 computation in progress.</p><p>RIPEMD-160 is not broken, but it is old: it was designed in 1996 for an open European alternative to MD4 and SHA-1, and it has held up better than either. It is still the slower choice, and new work should use SHA-2.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-ripemd-hasher-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>block</div>
 <div class="body"><div class="sig">pub fn Hasher::block(Self) -&gt; Int32</div></div>
@@ -377,6 +393,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">05</span><h2>sha1</h2><span class="path">moonbitstack/mooncrypt/hash/sha1</span></div><p class="pkg-ref">SHA-1, FIPS 180-4 §6.1: https://doi.org/10.6028/NIST.FIPS.180-4</p><p class="pkg-note">Kept for the protocols that still mandate it — the WebSocket handshake (RFC 6455 §4.2.2), MySQL's native password, Git object names — not because it is fit for new work.</p>
+<div class="item" id="hash-sha1-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A SHA-1 computation in progress.</p><p>SHA-1 is broken for anything that needs collision resistance — a chosen-prefix collision has been public since 2019 — and is here because three protocols still specify it and will not stop: the WebSocket handshake (RFC 6455 §4.2.2), MySQL's `mysql_native_password`, and Git's object names. Reach for `mooncrypt/hash/sha2` for anything new.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-sha1-hasher-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>block</div>
 <div class="body"><div class="sig">pub fn Hasher::block(Self) -&gt; Int32</div></div>
@@ -408,6 +428,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">06</span><h2>sha2</h2><span class="path">moonbitstack/mooncrypt/hash/sha2</span></div><p class="pkg-ref">SHA-2, FIPS 180-4: https://doi.org/10.6028/NIST.FIPS.180-4</p><p class="pkg-note">All six members: SHA-224 and SHA-256 over 32-bit words, SHA-384, SHA-512, SHA-512/224 and SHA-512/256 over 64-bit words. They differ only in word width, initial vector and how much of the final state is published, so the two compression functions are written once and the family is a `Kind`.</p>
+<div class="item" id="hash-sha2-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A SHA-2 computation in progress.</p><p>Abstract on purpose: the state is a working buffer plus a chaining value, and reading either of them halfway through is never what a caller wants.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-sha2-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
 <div class="body"><div class="sig">pub(all) enum Kind {
@@ -458,6 +482,14 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">07</span><h2>sha3</h2><span class="path">moonbitstack/mooncrypt/hash/sha3</span></div><p class="pkg-ref">SHA-3 and SHAKE, FIPS 202: https://doi.org/10.6028/NIST.FIPS.202 cSHAKE and the encoding rules it is built from, NIST SP 800-185: https://doi.org/10.6028/NIST.SP.800-185</p><p class="pkg-note">One sponge, four fixed output lengths and two extendable ones. Keccak-f[1600] is the same permutation throughout; what separates the members is the rate and the domain-separation suffix, so they are a `Kind` over one state.</p>
+<div class="item" id="hash-sha3-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A SHA-3 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
+<div class="item" id="hash-sha3-xof">
+<div class="name"><span class="kind">type</span>Xof</div>
+<div class="body"><div class="sig">type Xof</div><p>An extendable-output function: absorb a message, then read as many bytes as needed. Reading advances, so two reads return consecutive output rather than the same bytes twice.</p><p>Constructed with a `name` and `custom` it is cSHAKE, which is how KMAC and any other SP 800-185 construction separates its domain from every other use of the same permutation.</p></div>
+</div>
 <div class="item" id="hash-sha3-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
 <div class="body"><div class="sig">pub(all) enum Kind {
@@ -556,6 +588,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">08</span><h2>sm3</h2><span class="path">moonbitstack/mooncrypt/hash/sm3</span></div><p class="pkg-note">SM3, GB/T 32905-2016: https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=45B1A67F20F3BF339211C391E9278F5E</p><p class="pkg-note">A 256-bit digest over 512-bit blocks, built the way SHA-256 is built, with a different round function and a message expansion that mixes in a second, wider permutation.</p>
+<div class="item" id="hash-sm3-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>An SM3 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-sm3-block">
 <div class="name"><span class="kind">let</span>block</div>
 <div class="body"><div class="sig">pub let block : Int32</div><p>The block length in bytes.</p></div>
@@ -595,6 +631,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">09</span><h2>streebog</h2><span class="path">moonbitstack/mooncrypt/hash/streebog</span></div><p class="pkg-note">GOST R 34.11-2012 (Streebog), RFC 6986: https://www.rfc-editor.org/rfc/rfc6986</p><p class="pkg-note">A 512-bit-block hash in an SP-network: the LPS transform over GF(2), twelve rounds keyed from the chaining value, and the Miyaguchi-Preneel-style g_N compression with a length counter and a checksum. Two output sizes share the machinery and differ only in the initial vector and how much of the state is published.</p>
+<div class="item" id="hash-streebog-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A Streebog computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-streebog-hasher-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>block</div>
 <div class="body"><div class="sig">pub fn Hasher::block(Self) -&gt; Int32</div></div>
@@ -626,6 +666,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">10</span><h2>whirlpool</h2><span class="path">moonbitstack/mooncrypt/hash/whirlpool</span></div><p class="pkg-ref">Whirlpool, ISO/IEC 10118-3: the 512-bit hash of Rijmen and Barreto that the NESSIE project recommended. A Miyaguchi-Preneel construction over a dedicated 512-bit block cipher, with its own S-box and a circulant MDS matrix over GF(2^8) — not AES's field, not AES's table.</p>
+<div class="item" id="hash-whirlpool-hasher">
+<div class="name"><span class="kind">type</span>Hasher</div>
+<div class="body"><div class="sig">type Hasher</div><p>A Whirlpool computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
 <div class="item" id="hash-whirlpool-hasher-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>block</div>
 <div class="body"><div class="sig">pub fn Hasher::block(Self) -&gt; Int32</div></div>
@@ -729,6 +773,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">03</span><h2>hmac</h2><span class="path">moonbitstack/mooncrypt/mac/hmac</span></div><p class="pkg-ref">HMAC, RFC 2104: https://www.rfc-editor.org/rfc/rfc2104 and FIPS 198-1: https://doi.org/10.6028/NIST.FIPS.198-1</p><p class="pkg-note">Written once over the `Hash` contract rather than once per digest: the construction only ever needs a block size and a way to start a fresh hash.</p>
+<div class="item" id="mac-hmac-hmac">
+<div class="name"><span class="kind">type</span>Hmac</div>
+<div class="body"><div class="sig">type Hmac</div><p>A keyed MAC over any hash.</p><p>The construction is `H((K ⊕ opad) ∥ H((K ⊕ ipad) ∥ message))`, and the only things it needs to know about the hash are its block size and how to start a fresh one — which is why it takes a factory rather than a digest function, and why a third-party hash works here the day it implements `mooncrypt/spec`'s `Hash`.</p><div class="sig">implements <code>@spec.Mac</code></div></div>
+</div>
 <div class="item" id="mac-hmac-hmac-finish">
 <div class="name"><span class="kind">fn</span><span class="dim">Hmac::</span>finish</div>
 <div class="body"><div class="sig">pub fn Hmac::finish(Self) -&gt; Bytes</div></div>
@@ -756,6 +804,14 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">04</span><h2>kmac</h2><span class="path">moonbitstack/mooncrypt/mac/kmac</span></div><p class="pkg-ref">KMAC, NIST SP 800-185 §4: https://doi.org/10.6028/NIST.SP.800-185</p><p class="pkg-note">A keyed cSHAKE, and the only MAC here that is defined for an output of any length. KMAC128 is cSHAKE128 under the name "KMAC"; the number is the security level, not the tag size.</p>
+<div class="item" id="mac-kmac-kmac">
+<div class="name"><span class="kind">type</span>Kmac</div>
+<div class="body"><div class="sig">type Kmac</div><p>A KMAC computation in progress, with the tag length fixed at construction.</p><div class="sig">implements <code>@spec.Mac</code></div></div>
+</div>
+<div class="item" id="mac-kmac-kmacxof">
+<div class="name"><span class="kind">type</span>KmacXof</div>
+<div class="body"><div class="sig">type KmacXof</div><p>The extendable-output form: absorb a message, then read as many bytes as needed. The output length is not part of the sponge, so the first sixteen bytes of a sixty-four-byte tag are the whole sixteen-byte tag.</p></div>
+</div>
 <div class="item" id="mac-kmac-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
 <div class="body"><div class="sig">pub(all) enum Kind {
@@ -812,7 +868,7 @@
 <div class="pkg-head"><span class="no">05</span><h2>poly1305</h2><span class="path">moonbitstack/mooncrypt/mac/poly1305</span></div><p class="pkg-note">Poly1305, RFC 8439 §2.5: https://www.rfc-editor.org/rfc/rfc8439#section-2.5</p><p class="pkg-note">A one-time authenticator: a key must never sign two messages. AEAD use derives a fresh key per nonce; see `aead/chachapoly`.</p>
 <div class="item" id="mac-poly1305-poly1305">
 <div class="name"><span class="kind">type</span>Poly1305</div>
-<div class="body"><div class="sig">pub struct Poly1305 {</div><p>A Poly1305 computation under one key, fed in pieces. The accumulator is held in five 26-bit limbs so every product fits in 64 bits.</p><div class="sig">implements <code>@spec.Mac</code></div></div>
+<div class="body"><div class="sig">type Poly1305</div><p>A Poly1305 computation under one key, fed in pieces. The accumulator is held in five 26-bit limbs so every product fits in 64 bits.</p><div class="sig">implements <code>@spec.Mac</code></div></div>
 </div>
 <div class="item" id="mac-poly1305-tag">
 <div class="name"><span class="kind">let</span>tag</div>
@@ -841,6 +897,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">06</span><h2>siphash</h2><span class="path">moonbitstack/mooncrypt/mac/siphash</span></div><p class="pkg-note">SipHash-2-4: https://131002.net/siphash/siphash.pdf and the reference implementation: https://github.com/veorq/SipHash</p><p class="pkg-note">A 64-bit keyed MAC that costs a handful of instructions per byte, built to defend a hash table against collision-flooding attacks. It is a MAC, not a hash: the key is what stops an attacker from producing inputs that all land in one bucket, and an unkeyed SipHash is not a thing.</p><p class="pkg-note">The round function is the same as ChaCha's quarter round with different constants, and the whole state is 256 bits — small enough to keep in registers, which is the entire point of it.</p>
+<div class="item" id="mac-siphash-lanes">
+<div class="name"><span class="kind">type</span>Lanes</div>
+<div class="body"><div class="sig">type Lanes</div><p>The four 64-bit lanes.</p><p>They live in their own type so that one SipRound can be written once and called from both the absorbing and the finalising side, without an array or a tuple being allocated per eight bytes of message.</p></div>
+</div>
 <div class="item" id="mac-siphash-siphash">
 <div class="name"><span class="kind">type</span>SipHash</div>
 <div class="body"><div class="sig">pub struct SipHash {</div><p>A SipHash-2-4 in progress.</p><p>The buffer needs at most seven bytes: a full eight-byte word is mixed in the moment it is available, and only a trailing partial word waits for the length, which goes into the top byte of the last block.</p><div class="sig">implements <code>@spec.Mac</code></div></div>
@@ -936,6 +996,10 @@
 <div class="item" id="sum-crc16-crc16">
 <div class="name"><span class="kind">type</span>Crc16</div>
 <div class="body"><div class="sig">pub struct Crc16 {</div><p>A CRC-16 in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
+<div class="item" id="sum-crc16-params">
+<div class="name"><span class="kind">type</span>Params</div>
+<div class="body"><div class="sig">type Params</div><p>The four choices a CRC catalogue records.</p></div>
 </div>
 <div class="item" id="sum-crc16-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -1170,10 +1234,18 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">06</span><h2>xxhash</h2><span class="path">moonbitstack/mooncrypt/sum/xxhash</span></div><p class="pkg-note">xxHash, XXH32 and XXH64: https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md</p><p class="pkg-note">Four lanes fed interleaved 4-byte (XXH32) or 8-byte (XXH64) words, then merged with a final avalanche. It is the fastest of the non-cryptographic hashes here and the one hash tables and file-integrity tools reach for when CRC-32 is too weak and SHA-256 too slow.</p><p class="pkg-note">A checksum, not a hash: it resists accidental corruption and nothing else. The seed is part of the contract — two seeds give unrelated digests — which is what makes it usable for hash tables that need to re-key an existing table.</p><p class="pkg-note">XXH3 is a different algorithm with its own secret and is not here yet; XXH32 and XXH64 are what "xxHash" meant for the decade before XXH3 arrived, and they are what the formats on disk still store.</p>
+<div class="pkg-head"><span class="no">06</span><h2>xxhash</h2><span class="path">moonbitstack/mooncrypt/sum/xxhash</span></div><p class="pkg-note">xxHash, XXH32 and XXH64: https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md</p><p class="pkg-note">Four lanes fed interleaved 4-byte (XXH32) or 8-byte (XXH64) words, then merged with a final avalanche. It is the fastest of the non-cryptographic hashes here and the one hash tables and file-integrity tools reach for when CRC-32 is too weak and SHA-256 too slow.</p><p class="pkg-note">A checksum, not a hash: it resists accidental corruption and nothing else. The seed is part of the contract — two seeds give unrelated digests — which is what makes it usable for hash tables that need to re-key an existing table.</p><p class="pkg-note">XXH32 and XXH64 are in `xxhash.mbt`; XXH3-64 and XXH3-128 (seeded, custom secret, and streaming) are in `xxh3.mbt`.</p>
 <div class="item" id="sum-xxhash-xxh">
 <div class="name"><span class="kind">type</span>Xxh</div>
 <div class="body"><div class="sig">pub struct Xxh {</div><p>An xxHash in progress.</p><p>Bytes are buffered until a whole stripe is present, because a stripe is the smallest unit the lanes can consume: a partial stripe has to be re-read from the start at [`finish`](#finish), so it cannot be folded in early.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128">
+<div class="name"><span class="kind">type</span>Xxh128</div>
+<div class="body"><div class="sig">type Xxh128</div><p>Streaming XXH3-128 hasher implementing `@spec.Hash` with 16-byte big-endian output.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3">
+<div class="name"><span class="kind">type</span>Xxh3</div>
+<div class="body"><div class="sig">type Xxh3</div><p>Streaming XXH3-64 hasher implementing `@spec.Hash` with 8-byte big-endian output.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
 </div>
 <div class="item" id="sum-xxhash-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -1189,6 +1261,78 @@
 <div class="item" id="sum-xxhash-kind-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>size</div>
 <div class="body"><div class="sig">pub fn Kind::size(Self) -&gt; Int32</div><p>The digest length in bytes.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-block">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>block</div>
+<div class="body"><div class="sig">pub fn Xxh128::block(Self) -&gt; Int32</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-finish">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>finish</div>
+<div class="body"><div class="sig">pub fn Xxh128::finish(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-new">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>new</div>
+<div class="body"><div class="sig">pub fn Xxh128::new(seed? : UInt64) -&gt; Self</div><p>Start an XXH3-128 hasher using `seed` (defaults to `0`).</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-reset">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>reset</div>
+<div class="body"><div class="sig">pub fn Xxh128::reset(Self) -&gt; Unit</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-size">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>size</div>
+<div class="body"><div class="sig">pub fn Xxh128::size(Self) -&gt; Int32</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-update">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>update</div>
+<div class="body"><div class="sig">pub fn Xxh128::update(Self, BytesView) -&gt; Unit</div><p>Feed additional bytes into the XXH3-128 state.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-value">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>value</div>
+<div class="body"><div class="sig">pub fn Xxh128::value(Self) -&gt; (UInt64, UInt64)</div><p>Compute the 128-bit XXH3 digest as `(high, low)` without mutating state.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-with-secret">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>with_secret</div>
+<div class="body"><div class="sig">pub fn Xxh128::with_secret(BytesView) -&gt; Self raise @spec.Broken</div><p>Start an XXH3-128 hasher using a custom secret of at least 136 bytes.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-write">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh128::</span>write</div>
+<div class="body"><div class="sig">pub fn Xxh128::write(Self, BytesView) -&gt; Unit</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-block">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>block</div>
+<div class="body"><div class="sig">pub fn Xxh3::block(Self) -&gt; Int32</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-finish">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>finish</div>
+<div class="body"><div class="sig">pub fn Xxh3::finish(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-new">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>new</div>
+<div class="body"><div class="sig">pub fn Xxh3::new(seed? : UInt64) -&gt; Self</div><p>Start an XXH3-64 hasher using `seed` (defaults to `0`).</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-reset">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>reset</div>
+<div class="body"><div class="sig">pub fn Xxh3::reset(Self) -&gt; Unit</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-size">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>size</div>
+<div class="body"><div class="sig">pub fn Xxh3::size(Self) -&gt; Int32</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-update">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>update</div>
+<div class="body"><div class="sig">pub fn Xxh3::update(Self, BytesView) -&gt; Unit</div><p>Feed additional bytes into the XXH3-64 state.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-value">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>value</div>
+<div class="body"><div class="sig">pub fn Xxh3::value(Self) -&gt; UInt64</div><p>Compute the 64-bit XXH3 digest without mutating buffered state.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-with-secret">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>with_secret</div>
+<div class="body"><div class="sig">pub fn Xxh3::with_secret(BytesView) -&gt; Self raise @spec.Broken</div><p>Start an XXH3-64 hasher using a custom secret of at least 136 bytes.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-write">
+<div class="name"><span class="kind">fn</span><span class="dim">Xxh3::</span>write</div>
+<div class="body"><div class="sig">pub fn Xxh3::write(Self, BytesView) -&gt; Unit</div></div>
 </div>
 <div class="item" id="sum-xxhash-xxh-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Xxh::</span>block</div>
@@ -1221,6 +1365,22 @@
 <div class="item" id="sum-xxhash-xxh-write">
 <div class="name"><span class="kind">fn</span><span class="dim">Xxh::</span>write</div>
 <div class="body"><div class="sig">pub fn Xxh::write(Self, BytesView) -&gt; Unit</div></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128">
+<div class="name"><span class="kind">fn</span>xxh128</div>
+<div class="body"><div class="sig">pub fn xxh128(BytesView, seed? : UInt64) -&gt; (UInt64, UInt64)</div><p>One-shot XXH3-128 hash of `data` returning `(high, low)` with optional `seed`.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh128-secret">
+<div class="name"><span class="kind">fn</span>xxh128_secret</div>
+<div class="body"><div class="sig">pub fn xxh128_secret(BytesView, BytesView) -&gt; (UInt64, UInt64) raise @spec.Broken</div><p>One-shot XXH3-128 hash of `data` returning `(high, low)` with a custom secret.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3">
+<div class="name"><span class="kind">fn</span>xxh3</div>
+<div class="body"><div class="sig">pub fn xxh3(BytesView, seed? : UInt64) -&gt; UInt64</div><p>One-shot XXH3-64 hash of `data` with optional `seed`.</p></div>
+</div>
+<div class="item" id="sum-xxhash-xxh3-secret">
+<div class="name"><span class="kind">fn</span>xxh3_secret</div>
+<div class="body"><div class="sig">pub fn xxh3_secret(BytesView, BytesView) -&gt; UInt64 raise @spec.Broken</div><p>One-shot XXH3-64 hash of `data` using a custom secret of at least 136 bytes.</p></div>
 </div>
 <div class="item" id="sum-xxhash-xxhash">
 <div class="name"><span class="kind">fn</span>xxhash</div>
@@ -1328,6 +1488,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">04</span><h2>hkdf</h2><span class="path">moonbitstack/mooncrypt/kdf/hkdf</span></div><p class="pkg-note">HKDF, RFC 5869: https://www.rfc-editor.org/rfc/rfc5869</p><p class="pkg-note">Extract and expand are exported separately because TLS 1.3 uses them separately — it extracts once per handshake secret and expands many times.</p>
+<div class="item" id="kdf-hkdf-prk">
+<div class="name"><span class="kind">type</span>Prk</div>
+<div class="body"><div class="sig">type Prk</div><p>A pseudorandom key: what [`extract`] returns and the only thing [`expand`] accepts.</p><p>It carries the digest it was extracted with, so the two halves of RFC 5869 cannot be paired with different algorithms. A bare `Bytes` could not say which hash produced it, and expanding it under another one runs without complaint and yields garbage — the RFC pairs the two steps by construction, so the type does too.</p></div>
+</div>
 <div class="item" id="kdf-hkdf-prk-bytes">
 <div class="name"><span class="kind">fn</span><span class="dim">Prk::</span>bytes</div>
 <div class="body"><div class="sig">pub fn Prk::bytes(Self) -&gt; Bytes</div><p>The extracted key itself, for a caller that has to store it — a TLS session ticket, for instance, keeps the resumption secret between connections.</p></div>
@@ -1402,6 +1566,10 @@
 <div class="item" id="drbg-hashdrbg">
 <div class="name"><span class="kind">type</span>HashDrbg</div>
 <div class="body"><div class="sig">pub struct HashDrbg {</div><p>Hash-DRBG (SP 800-90A §10.1.1): a deterministic generator whose state is a seed `V` and a constant `C`, advanced by adding hash outputs into `V`.</p><div class="sig">implements <code>@moonseed.Source</code></div></div>
+</div>
+<div class="item" id="drbg-hmacdrbg">
+<div class="name"><span class="kind">type</span>HmacDrbg</div>
+<div class="body"><div class="sig">type HmacDrbg</div><p>HMAC-DRBG (NIST SP 800-90A §10.1.2): a deterministic bit generator keyed by an entropy input, a nonce and an optional personalization string.</p><p>The state is a pair of fixed-width buffers, `Key` and `V`, that the hash mixes forward on every call. Because it is a [`Source`] it drops into a key generator wherever the platform's entropy would; because it is deterministic once seeded, a test can reproduce its output from a known seed.</p><div class="sig">implements <code>@moonseed.Source</code></div></div>
 </div>
 <div class="item" id="drbg-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -1969,7 +2137,7 @@
 <div class="pkg-head"><span class="no">01</span><h2>chacha20</h2><span class="path">moonbitstack/mooncrypt/cipher/chacha20</span></div><p class="pkg-note">ChaCha20, RFC 8439 §2.3–2.4: https://www.rfc-editor.org/rfc/rfc8439#section-2.3</p><p class="pkg-note">The 96-bit nonce and 32-bit counter of the IETF variant. `block` is exposed on its own because QUIC's header protection uses one block as a mask.</p>
 <div class="item" id="cipher-chacha20-cipher">
 <div class="name"><span class="kind">type</span>Cipher</div>
-<div class="body"><div class="sig">pub struct Cipher {</div><p>A ChaCha20 key, ready to produce keystream for any nonce and counter.</p></div>
+<div class="body"><div class="sig">type Cipher</div><p>A ChaCha20 key, ready to produce keystream for any nonce and counter.</p></div>
 </div>
 <div class="item" id="cipher-chacha20-key-size">
 <div class="name"><span class="kind">let</span>key_size</div>
@@ -2070,7 +2238,7 @@
 <div class="pkg-head"><span class="no">04</span><h2>xchacha20</h2><span class="path">moonbitstack/mooncrypt/cipher/xchacha20</span></div><p class="pkg-note">XChaCha20, draft-irtf-cfrg-xchacha-03: https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03</p><p class="pkg-note">ChaCha20 with a twenty-four byte nonce, which it gets by deriving a fresh key from the first sixteen bytes of that nonce and then running ordinary ChaCha20 under it with the remaining eight. The derivation is HChaCha20, the same twenty rounds stopped before the feed-forward, so the output looks like a key rather than keystream.</p><p class="pkg-note">The point is not more security per block but a nonce large enough to pick at random: twenty-four bytes means a system can generate a nonce per message from a good random source and never coordinate, where eight or twelve bytes forces a counter and therefore state.</p>
 <div class="item" id="cipher-xchacha20-cipher">
 <div class="name"><span class="kind">type</span>Cipher</div>
-<div class="body"><div class="sig">pub struct Cipher {</div><p>An XChaCha20 key, ready to produce keystream for any nonce and counter.</p><p>The key is kept rather than the derived subkeys, because a subkey belongs to one nonce and a cipher is made once and used with many.</p></div>
+<div class="body"><div class="sig">type Cipher</div><p>An XChaCha20 key, ready to produce keystream for any nonce and counter.</p><p>The key is kept rather than the derived subkeys, because a subkey belongs to one nonce and a cipher is made once and used with many.</p></div>
 </div>
 <div class="item" id="cipher-xchacha20-key-size">
 <div class="name"><span class="kind">let</span>key_size</div>
@@ -2138,7 +2306,7 @@
 <div class="pkg-head"><span class="no">02</span><h2>chachapoly</h2><span class="path">moonbitstack/mooncrypt/aead/chachapoly</span></div><p class="pkg-note">AEAD_CHACHA20_POLY1305, RFC 8439 §2.8: https://www.rfc-editor.org/rfc/rfc8439#section-2.8</p><p class="pkg-note">The AEAD TLS 1.3 and QUIC name second, and the one to prefer where AES has no hardware: it is constant-time by construction, not by careful table avoidance.</p>
 <div class="item" id="aead-chachapoly-chachapoly">
 <div class="name"><span class="kind">type</span>ChaChaPoly</div>
-<div class="body"><div class="sig">pub struct ChaChaPoly {</div><p>ChaCha20-Poly1305 under one 32-byte key. Nonces are 12 bytes and must never repeat under the same key.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+<div class="body"><div class="sig">type ChaChaPoly</div><p>ChaCha20-Poly1305 under one 32-byte key. Nonces are 12 bytes and must never repeat under the same key.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
 </div>
 <div class="item" id="aead-chachapoly-tag">
 <div class="name"><span class="kind">let</span>tag</div>
@@ -2163,6 +2331,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">03</span><h2>gcm</h2><span class="path">moonbitstack/mooncrypt/aead/gcm</span></div><p class="pkg-ref">Galois/Counter Mode, NIST SP 800-38D: https://doi.org/10.6028/NIST.SP.800-38D</p><p class="pkg-note">Over any 128-bit block cipher, because the mode is defined that way. Nonces of any length, and the tag lengths SP 800-38D names.</p>
+<div class="item" id="aead-gcm-gcm">
+<div class="name"><span class="kind">type</span>Gcm</div>
+<div class="body"><div class="sig">type Gcm</div><p>Galois/Counter Mode over a block cipher (NIST SP 800-38D).</p><p>It is built on any 128-bit block cipher rather than on AES alone, because the mode is defined that way: `@gcm.Gcm::new(@aes.Cipher::new(key))` is AES-GCM, and an SM4 that satisfies [`@spec.Block`] is SM4-GCM with no further code.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+</div>
 <div class="item" id="aead-gcm-tag">
 <div class="name"><span class="kind">let</span>tag</div>
 <div class="body"><div class="sig">pub let tag : Int32</div><p>The tag length every implementation writes unless told otherwise: the full 128 bits, which is the only length SP 800-38D appendix C leaves unqualified.</p></div>
@@ -2256,6 +2428,10 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">06</span><h2>stream</h2><span class="path">moonbitstack/mooncrypt/aead/stream</span></div><p class="pkg-note">STREAM, the chunked payload encryption of the age format: https://c2sp.org/age</p><p class="pkg-note">The payload is split into 64 KiB chunks, each sealed with ChaCha20-Poly1305 under a 12-byte nonce of an 11-byte big-endian counter and a final-chunk flag. This is the STREAM construction of Hoang-Reyhanitabar-Rogaway-Vizar, without the key prefix because the payload key is already 256 bits and derived from both the file key and the nonce.</p>
+<div class="item" id="aead-stream-stream">
+<div class="name"><span class="kind">type</span>Stream</div>
+<div class="body"><div class="sig">type Stream</div><p>A STREAM sealer over ChaCha20-Poly1305, age's payload encryption.</p><p>The 16-byte payload nonce a file carries is used by the caller to derive the key, not here: this type only turns one byte string into ordered, independent chunks, so a long payload is authenticated a chunk at a time and can be read or written without holding all of it.</p></div>
+</div>
 <div class="item" id="aead-stream-chunk">
 <div class="name"><span class="kind">let</span>chunk</div>
 <div class="body"><div class="sig">pub let chunk : Int32</div><p>The plaintext size of a full chunk: 64 KiB, as age fixes it.</p></div>
@@ -2277,6 +2453,14 @@
 <p class="lede">Five schemes, two traits</p>
 <section class="pkg">
 <div class="pkg-head"><span class="no">01</span><h2>rsa</h2><span class="path">moonbitstack/mooncrypt/rsa</span></div><p class="pkg-ref">RSA, RFC 8017 (PKCS #1 v2.2): https://www.rfc-editor.org/rfc/rfc8017</p><p class="pkg-note">Signatures — PKCS#1 v1.5 (§9.2), what JOSE calls RS256 and what certificates carry, and PSS (§9.1), what JOSE calls PS256 and what new designs should use — and encryption, RSAES-OAEP (§7.1).</p><p class="pkg-note">It sits at the top rather than under `sign/` because RSA is one primitive doing two jobs over one key type, and a method must live in its type's package: splitting it would put decryption where the private key is not.</p>
+<div class="item" id="rsa-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">type PrivateKey</div><p>An RSA signing key: modulus, public exponent and private exponent.</p><p>The CRT factors, when carried, speed signing up fourfold: each half is an exponentiation to half the modulus width. They are optional, because a key read from its three numbers is the shape every JWK and every hand-written test gives, and without them the key still signs and decrypts — by the same fixed-width private exponentiation, only in one half rather than two. A key that carries them checks them against `d` when it is read, and refuses a factor that does not fit: a CRT implementation without that check leaks the factorisation to a single bit-flip, and this one will not make that the default.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
+</div>
+<div class="item" id="rsa-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">type PublicKey</div><p>An RSA verification key: modulus and public exponent.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+</div>
 <div class="item" id="rsa-digest">
 <div class="name"><span class="kind">type</span>Digest</div>
 <div class="body"><div class="sig">pub(all) enum Digest {
@@ -2403,6 +2587,18 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">02</span><h2>dsa</h2><span class="path">moonbitstack/mooncrypt/sign/dsa</span></div><p class="pkg-ref">DSA, FIPS 186-4: https://doi.org/10.6028/NIST.FIPS.186-4 Deterministic nonces, RFC 6979: https://www.rfc-editor.org/rfc/rfc6979</p><p class="pkg-note">Signatures are `r ∥ s`, two fixed-width big-endian integers — the encoding most wire formats carry; the ASN.1 DER wrapper OpenSSL writes is a separate concern and belongs with the other DER.</p>
+<div class="item" id="sign-dsa-domain">
+<div class="name"><span class="kind">type</span>Domain</div>
+<div class="body"><div class="sig">type Domain</div><p>A DSA domain: the primes `p` and `q` (with `q` dividing `p - 1`) and the generator `g = h^{(p - 1)/q} mod p`. The bit length of `q` sets the work factor and the signature size; FIPS 186-4 approves `q` at 160, 224 or 256 bits over a `p` of 1024, 2048 or 3072.</p></div>
+</div>
+<div class="item" id="sign-dsa-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">type PrivateKey</div><p>A DSA signing key: a scalar `x` in `[1, q - 1]`.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
+</div>
+<div class="item" id="sign-dsa-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">type PublicKey</div><p>A DSA verification key: `y = g^x mod p`.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+</div>
 <div class="item" id="sign-dsa-domain-g">
 <div class="name"><span class="kind">fn</span><span class="dim">Domain::</span>g</div>
 <div class="body"><div class="sig">pub fn Domain::g(Self) -&gt; @bigint.BigInt</div></div>
@@ -2486,6 +2682,14 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">03</span><h2>ecdsa</h2><span class="path">moonbitstack/mooncrypt/sign/ecdsa</span></div><p class="pkg-ref">ECDSA, FIPS 186-4: https://doi.org/10.6028/NIST.FIPS.186-4 Deterministic nonces, RFC 6979: https://www.rfc-editor.org/rfc/rfc6979 Curve parameters, SEC 2 v2: https://www.secg.org/sec2-v2.pdf</p><p class="pkg-note">Signatures are `r ∥ s`, fixed-width, which is what JOSE and most wire formats carry; the ASN.1 DER wrapper OpenSSL writes belongs with the other DER.</p>
+<div class="item" id="sign-ecdsa-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">type PrivateKey</div><p>An ECDSA signing key: a scalar less than the group order.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
+</div>
+<div class="item" id="sign-ecdsa-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">type PublicKey</div><p>An ECDSA verification key: a point on the curve.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+</div>
 <div class="item" id="sign-ecdsa-privatekey-bytes">
 <div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>bytes</div>
 <div class="body"><div class="sig">pub fn PrivateKey::bytes(Self) -&gt; Bytes</div><p>The scalar this key is written as, big-endian and fixed-width.</p></div>
@@ -2545,6 +2749,14 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">04</span><h2>ed25519</h2><span class="path">moonbitstack/mooncrypt/sign/ed25519</span></div><p class="pkg-note">Ed25519, RFC 8032: https://www.rfc-editor.org/rfc/rfc8032</p><p class="pkg-note">Signatures are deterministic — the nonce comes out of the key and the message — so there is no entropy source to get wrong, which is the whole reason this scheme replaced ECDSA wherever it could.</p>
+<div class="item" id="sign-ed25519-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">type PrivateKey</div><p>An Ed25519 signing key: the 32-byte secret seed, not the expanded scalar.</p><p>RFC 8032 calls the seed the private key and derives everything else from it, which is why a key file holds 32 bytes and not 64.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
+</div>
+<div class="item" id="sign-ed25519-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">type PublicKey</div><p>An Ed25519 verification key: a point on Edwards25519 in its 32-byte compressed form.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+</div>
 <div class="item" id="sign-ed25519-key-size">
 <div class="name"><span class="kind">let</span>key_size</div>
 <div class="body"><div class="sig">pub let key_size : Int32</div><p>The length of a seed, a public key and half a signature.</p></div>
@@ -2592,6 +2804,14 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">05</span><h2>ed448</h2><span class="path">moonbitstack/mooncrypt/sign/ed448</span></div><p class="pkg-note">Ed448, RFC 8032: https://www.rfc-editor.org/rfc/rfc8032</p><p class="pkg-note">The same scheme as Ed25519 over a wider curve, with three things different enough that the code cannot be shared:</p><p class="pkg-note">* the curve is untwisted (`a = 1`, not `a = -1`), so the addition law has a different shape; * the hash is SHAKE256 at 114 bytes rather than SHA-512 at 64, because 114 bytes covers two 456-bit scalars; * every scalar and coordinate is 57 bytes, not 32.</p><p class="pkg-note">The context string is supported, since the domain separator `dom4` is what makes a signature unusable in a protocol that did not ask for it. Both Ed448 and the prehashed Ed448ph are offered, because Ed448ph is the variant for messages that do not fit in memory.</p>
+<div class="item" id="sign-ed448-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">type PrivateKey</div><p>An Ed448 signing key: the 57-byte secret, not the expanded scalar.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
+</div>
+<div class="item" id="sign-ed448-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">type PublicKey</div><p>An Ed448 verification key: a point on edwards448 in its 57-byte encoding.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+</div>
 <div class="item" id="sign-ed448-key-size">
 <div class="name"><span class="kind">let</span>key_size</div>
 <div class="body"><div class="sig">pub let key_size : Int32</div><p>The length of a secret, a public key and half a signature: 57 bytes, which is 456 bits — the bit width `b` in RFC 8032's table, not the field width.</p></div>
@@ -2860,11 +3080,11 @@
 <div class="pkg-head"><span class="no">03</span><h2>srp</h2><span class="path">moonbitstack/mooncrypt/kex/srp</span></div><p class="pkg-note">SRP-6a as RFC 5054 runs it for TLS: https://www.rfc-editor.org/rfc/rfc5054</p><p class="pkg-note">A password-authenticated key exchange. The server keeps a verifier, g^x where x is a hash of the salt, the user name and the password, and never the password; the two ends then agree a secret that only a client knowing the password and a server holding its verifier can compute. RFC 5054 fixes SHA-1 throughout and seven groups, safe primes with generators of the whole group, of which the 1024 and 1536-bit ones are mandatory.</p>
 <div class="item" id="kex-srp-client">
 <div class="name"><span class="kind">type</span>Client</div>
-<div class="body"><div class="sig">pub struct Client {</div><p>The client's half: its secret exponent a and its public value A = g^a % N.</p></div>
+<div class="body"><div class="sig">type Client</div><p>The client's half: its secret exponent a and its public value A = g^a % N.</p></div>
 </div>
 <div class="item" id="kex-srp-server">
 <div class="name"><span class="kind">type</span>Server</div>
-<div class="body"><div class="sig">pub struct Server {</div><p>The server's half: its secret exponent b, the user's verifier v and its public value B = (k * v + g^b) % N.</p></div>
+<div class="body"><div class="sig">type Server</div><p>The server's half: its secret exponent b, the user's verifier v and its public value B = (k * v + g^b) % N.</p></div>
 </div>
 <div class="item" id="kex-srp-group">
 <div class="name"><span class="kind">type</span>Group</div>

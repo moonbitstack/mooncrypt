@@ -19,8 +19,8 @@ let split : Int32 = 16
 ///
 /// The key is kept rather than the derived subkeys, because a subkey belongs to
 /// one nonce and a cipher is made once and used with many.
-pub struct Cipher {
-  priv key : FixedArray[Byte]
+struct Cipher {
+  key : FixedArray[Byte]
 }
 
 ///|

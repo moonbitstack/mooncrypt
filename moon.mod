@@ -1,6 +1,6 @@
 name = "moonbitstack/mooncrypt"
 
-version = "0.6.0"
+version = "0.7.0"
 
 readme = "README.md"
 
@@ -86,6 +86,8 @@ keywords = [
   "fnv",
   "murmur3",
   "xxhash",
+  "xxh3",
+  "xxh128",
   "asn1",
   "der",
   "jwt",
@@ -98,9 +100,9 @@ keywords = [
 description = "Cryptographic algorithms for MoonBit, one per package."
 
 import {
-  "moonbitstack/moonbase@0.6.0",
+  "moonbitstack/moonbase@0.7.0",
   "moonbitstack/moondate@0.2.3",
-  "moonbitstack/moonseed@0.2.2",
+  "moonbitstack/moonseed@0.3.0",
 }
 
 source = "src"

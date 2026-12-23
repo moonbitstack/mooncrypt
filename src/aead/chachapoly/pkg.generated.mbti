@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/mooncrypt/aead/chachapoly"
 
 import {
@@ -11,9 +11,7 @@ pub let tag : Int32
 // Errors
 
 // Types and methods
-pub struct ChaChaPoly {
-  // private fields
-}
+type ChaChaPoly
 pub fn ChaChaPoly::new(BytesView) -> Self raise @spec.Broken
 pub fn ChaChaPoly::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad? : BytesView) -> Bytes raise @spec.Broken
 pub fn ChaChaPoly::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad? : BytesView) -> Bytes

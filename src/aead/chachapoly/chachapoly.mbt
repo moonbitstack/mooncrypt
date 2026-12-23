@@ -8,8 +8,8 @@ pub let tag : Int32 = 16
 ///|
 /// ChaCha20-Poly1305 under one 32-byte key. Nonces are 12 bytes and must never
 /// repeat under the same key.
-pub struct ChaChaPoly {
-  priv cipher : @chacha20.Cipher
+struct ChaChaPoly {
+  cipher : @chacha20.Cipher
 }
 
 ///|

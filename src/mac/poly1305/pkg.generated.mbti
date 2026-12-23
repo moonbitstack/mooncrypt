@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/mooncrypt/mac/poly1305"
 
 import {
@@ -13,9 +13,7 @@ pub let tag : Int32
 // Errors
 
 // Types and methods
-pub struct Poly1305 {
-  // private fields
-}
+type Poly1305
 pub fn Poly1305::finish(Self) -> Bytes
 pub fn Poly1305::new(BytesView) -> Self raise @spec.Broken
 pub fn Poly1305::size(Self) -> Int32

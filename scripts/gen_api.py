@@ -117,6 +117,7 @@ def parse_mbti(path: Path) -> list[dict]:
                 not nxt.strip()
                 or nxt.startswith("//")
                 or re.match(r"^pub(?:\s|\()", nxt)
+                or re.match(r"^type\s+[A-Za-z_]\w*", nxt)
                 or nxt.startswith("priv ")
             ):
                 break
@@ -146,6 +147,10 @@ def classify(text: str) -> dict | None:
     m = re.match(r"pub(?:\([a-z]+\))?\s+struct\s+([A-Za-z0-9_]+)", first)
     if m:
         return {"kind": "struct", "name": m.group(1), "sig": text, "open": "(all)" in first}
+
+    m = re.match(r"type\s+([A-Za-z0-9_]+)", first)
+    if m:
+        return {"kind": "struct", "name": m.group(1), "sig": text, "open": False}
 
     m = re.match(r"pub(?:\([a-z]+\))?\s+enum\s+([A-Za-z0-9_]+)", first)
     if m:
@@ -189,7 +194,7 @@ def attach_impls(decls: list[dict]) -> list[dict]:
 
 DECL_NAME = [
     (re.compile(r"pub(?:\([a-z]+\))?\s+fn\s+([A-Za-z0-9_:]+)"), 1),
-    (re.compile(r"pub(?:\([a-z]+\))?\s+(?:suberror|struct|enum|trait|typealias)\s+([A-Za-z0-9_]+)"), 1),
+    (re.compile(r"^(?:pub(?:\([a-z]+\))?\s+)?(?:suberror|struct|enum|trait|typealias)\s+([A-Za-z0-9_]+)"), 1),
     (re.compile(r"pub\s+let\s+([A-Za-z0-9_]+)"), 1),
     (re.compile(r"fn\s+([A-Za-z0-9_]+)\s*\(\s*self\s*:\s*([A-Za-z0-9_]+)"), 2),
 ]

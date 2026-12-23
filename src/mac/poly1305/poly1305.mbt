@@ -8,13 +8,13 @@ pub let tag : Int32 = 16
 ///|
 /// A Poly1305 computation under one key, fed in pieces. The accumulator is held
 /// in five 26-bit limbs so every product fits in 64 bits.
-pub struct Poly1305 {
-  priv r : FixedArray[UInt64]
-  priv s : FixedArray[UInt64]
-  priv pad : FixedArray[UInt64]
-  priv h : FixedArray[UInt64]
-  priv buf : FixedArray[Byte]
-  priv mut used : Int32
+struct Poly1305 {
+  r : FixedArray[UInt64]
+  s : FixedArray[UInt64]
+  pad : FixedArray[UInt64]
+  h : FixedArray[UInt64]
+  buf : FixedArray[Byte]
+  mut used : Int32
 }
 
 ///|

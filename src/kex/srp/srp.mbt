@@ -179,10 +179,10 @@ fn public_of(group : Group, value : BytesView) -> BigInt raise @spec.Broken {
 
 ///|
 /// The client's half: its secret exponent a and its public value A = g^a % N.
-pub struct Client {
-  priv group : Group
-  priv secret : BigInt
-  priv public : BigInt
+struct Client {
+  group : Group
+  secret : BigInt
+  public : BigInt
 }
 
 ///|
@@ -226,11 +226,11 @@ pub fn Client::premaster(
 ///|
 /// The server's half: its secret exponent b, the user's verifier v and its public value
 /// B = (k * v + g^b) % N.
-pub struct Server {
-  priv group : Group
-  priv secret : BigInt
-  priv verifier : BigInt
-  priv public : BigInt
+struct Server {
+  group : Group
+  secret : BigInt
+  verifier : BigInt
+  public : BigInt
 }
 
 ///|

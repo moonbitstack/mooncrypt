@@ -9,9 +9,8 @@
 // seed is part of the contract — two seeds give unrelated digests — which is what
 // makes it usable for hash tables that need to re-key an existing table.
 //
-// XXH3 is a different algorithm with its own secret and is not here yet; XXH32
-// and XXH64 are what "xxHash" meant for the decade before XXH3 arrived, and they
-// are what the formats on disk still store.
+// XXH32 and XXH64 are in `xxhash.mbt`; XXH3-64 and XXH3-128 (seeded, custom
+// secret, and streaming) are in `xxh3.mbt`.
 import {
   "moonbitstack/mooncrypt/spec",
 }

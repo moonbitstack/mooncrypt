@@ -11,8 +11,8 @@ pub let nonce_size : Int32 = 12
 
 ///|
 /// A ChaCha20 key, ready to produce keystream for any nonce and counter.
-pub struct Cipher {
-  priv key : FixedArray[UInt32]
+struct Cipher {
+  key : FixedArray[UInt32]
 }
 
 ///|

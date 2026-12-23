@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/mooncrypt/kex/srp"
 
 import {
@@ -15,9 +15,7 @@ pub fn verifier(Group, BytesView, BytesView, BytesView) -> Bytes
 // Errors
 
 // Types and methods
-pub struct Client {
-  // private fields
-}
+type Client
 pub fn Client::new(Group, BytesView) -> Self raise @spec.Broken
 pub fn Client::premaster(Self, BytesView, salt~ : BytesView, identity~ : BytesView, password~ : BytesView) -> Bytes raise @spec.Broken
 pub fn Client::public(Self) -> Bytes
@@ -41,9 +39,7 @@ pub fn Group::prime(Self) -> @bigint.BigInt
 pub fn Group::size(Self) -> Int32
 pub fn Group::to_repr(Self) -> @debug.Repr
 
-pub struct Server {
-  // private fields
-}
+type Server
 pub fn Server::new(Group, BytesView, BytesView) -> Self raise @spec.Broken
 pub fn Server::premaster(Self, BytesView) -> Bytes raise @spec.Broken
 pub fn Server::public(Self) -> Bytes
