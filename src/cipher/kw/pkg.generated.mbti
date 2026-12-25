@@ -1,0 +1,30 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/cipher/kw"
+
+import {
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub fn unwrap(BytesView, BytesView) -> Bytes raise @spec.Broken
+
+pub fn unwrap_pad(BytesView, BytesView) -> Bytes raise @spec.Broken
+
+pub fn wrap(BytesView, BytesView) -> Bytes raise @spec.Broken
+
+pub fn wrap_pad(BytesView, BytesView) -> Bytes raise @spec.Broken
+
+// Errors
+
+// Types and methods
+type KeyWrap
+pub fn KeyWrap::new(BytesView) -> Self raise @spec.Broken
+pub fn KeyWrap::unwrap(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn KeyWrap::unwrap_pad(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn KeyWrap::wipe(Self) -> Unit
+pub fn KeyWrap::wrap(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn KeyWrap::wrap_pad(Self, BytesView) -> Bytes raise @spec.Broken
+
+// Type aliases
+
+// Traits
