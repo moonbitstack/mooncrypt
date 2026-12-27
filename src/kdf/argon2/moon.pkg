@@ -11,7 +11,10 @@
 // side-channel free but needs more passes; Argon2id does the first half-pass
 // data-independently and the rest not, which is why RFC 9106 recommends it.
 import {
+  "moonbitstack/moonbase/base64",
   "moonbitstack/mooncrypt/hash/blake2",
+  "moonbitstack/mooncrypt/spec",
+  "moonbitstack/moonknob",
 }
 
 import {

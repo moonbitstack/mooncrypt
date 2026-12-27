@@ -1,0 +1,51 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/group/ristretto"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Decaf448Point
+pub fn Decaf448Point::add(Self, Self) -> Self
+pub fn Decaf448Point::decode(BytesView) -> Self raise @spec.Broken
+pub fn Decaf448Point::encode(Self) -> Bytes
+pub fn Decaf448Point::equal(Self, Self) -> Bool
+pub fn Decaf448Point::generator() -> Self
+pub fn Decaf448Point::identity() -> Self
+pub fn Decaf448Point::mul(Self, @bigint.BigInt) -> Self
+pub fn Decaf448Point::neg(Self) -> Self
+
+type RistrettoPoint
+pub fn RistrettoPoint::add(Self, Self) -> Self
+pub fn RistrettoPoint::decode(BytesView) -> Self raise @spec.Broken
+pub fn RistrettoPoint::encode(Self) -> Bytes
+pub fn RistrettoPoint::equal(Self, Self) -> Bool
+pub fn RistrettoPoint::from_uniform_bytes(BytesView) -> Self raise @spec.Broken
+pub fn RistrettoPoint::generator() -> Self
+pub fn RistrettoPoint::identity() -> Self
+pub fn RistrettoPoint::mul(Self, RistrettoScalar) -> Self
+pub fn RistrettoPoint::neg(Self) -> Self
+pub fn RistrettoPoint::sub(Self, Self) -> Self
+
+type RistrettoScalar
+pub fn RistrettoScalar::add(Self, Self) -> Self
+pub fn RistrettoScalar::decode(BytesView) -> Self raise @spec.Broken
+pub fn RistrettoScalar::encode(Self) -> Bytes
+pub fn RistrettoScalar::equal(Self, Self) -> Bool
+pub fn RistrettoScalar::from_bytes_wide(BytesView) -> Self
+pub fn RistrettoScalar::inv(Self) -> Self raise @spec.Broken
+pub fn RistrettoScalar::mul(Self, Self) -> Self
+pub fn RistrettoScalar::neg(Self) -> Self
+pub fn RistrettoScalar::one() -> Self
+pub fn RistrettoScalar::sub(Self, Self) -> Self
+pub fn RistrettoScalar::zero() -> Self
+
+// Type aliases
+
+// Traits

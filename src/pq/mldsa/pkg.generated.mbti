@@ -64,6 +64,7 @@ pub fn PrivateKey::kind(Self) -> Kind
 pub fn PrivateKey::new(kind~ : Kind, BytesView) -> Self raise @spec.Broken
 pub fn PrivateKey::public_key(Self) -> PublicKey
 pub fn PrivateKey::sign(Self, BytesView, context? : BytesView, prehash? : PreHash) -> Bytes
+pub fn PrivateKey::sign_mu(Self, BytesView) -> Bytes raise @spec.Broken
 pub fn[S : @moonseed.Source] PrivateKey::sign_randomized(Self, BytesView, S, context? : BytesView, prehash? : PreHash) -> Bytes raise @moonseed.Unavailable
 pub impl @spec.Signer for PrivateKey
 
@@ -75,6 +76,7 @@ pub fn PublicKey::bytes(Self) -> Bytes
 pub fn PublicKey::kind(Self) -> Kind
 pub fn PublicKey::new(kind~ : Kind, BytesView) -> Self raise @spec.Broken
 pub fn PublicKey::verify(Self, BytesView, BytesView, context? : BytesView, prehash? : PreHash) -> Bool
+pub fn PublicKey::verify_mu(Self, BytesView, BytesView) -> Bool
 pub impl @spec.Verifier for PublicKey
 
 // Type aliases

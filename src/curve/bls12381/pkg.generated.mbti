@@ -1,0 +1,78 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/curve/bls12381"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub fn aggregate(ArrayView[Signature]) -> Signature raise @spec.Broken
+
+pub let default_dst : Bytes
+
+pub fn final_exponentiation(GtElem) -> GtElem
+
+pub fn hash_to_g1(BytesView, BytesView) -> G1Point
+
+pub fn hash_to_g2(BytesView, BytesView) -> G2Point
+
+pub fn miller_loop(G1Point, G2Point) -> GtElem
+
+pub fn multi_miller_loop(ArrayView[(G1Point, G2Point)]) -> GtElem
+
+pub fn pairing(G1Point, G2Point) -> GtElem
+
+pub fn verify_aggregate(ArrayView[PublicKey], ArrayView[BytesView], Signature, dst? : BytesView) -> Bool
+
+// Errors
+
+// Types and methods
+type G1Point
+pub fn G1Point::add(Self, Self) -> Self
+pub fn G1Point::decode(BytesView) -> Self raise @spec.Broken
+pub fn G1Point::double(Self) -> Self
+pub fn G1Point::encode(Self) -> Bytes
+pub fn G1Point::equal(Self, Self) -> Bool
+pub fn G1Point::generator() -> Self
+pub fn G1Point::identity() -> Self
+pub fn G1Point::mul(Self, @bigint.BigInt) -> Self
+pub fn G1Point::neg(Self) -> Self
+
+type G2Point
+pub fn G2Point::add(Self, Self) -> Self
+pub fn G2Point::double(Self) -> Self
+pub fn G2Point::encode(Self) -> Bytes
+pub fn G2Point::equal(Self, Self) -> Bool
+pub fn G2Point::generator() -> Self
+pub fn G2Point::identity() -> Self
+pub fn G2Point::mul(Self, @bigint.BigInt) -> Self
+pub fn G2Point::neg(Self) -> Self
+
+type GtElem
+pub fn GtElem::equal(Self, Self) -> Bool
+pub fn GtElem::mul(Self, Self) -> Self
+pub fn GtElem::one() -> Self
+pub fn GtElem::pow(Self, @bigint.BigInt) -> Self
+
+pub struct PrivateKey {
+  sk : @bigint.BigInt
+}
+pub fn PrivateKey::new(BytesView) -> Self raise @spec.Broken
+pub fn PrivateKey::public_key(Self) -> PublicKey
+pub fn PrivateKey::sign(Self, BytesView, dst? : BytesView) -> Signature
+
+pub struct PublicKey {
+  point : G1Point
+}
+pub fn PublicKey::bytes(Self) -> Bytes
+pub fn PublicKey::verify(Self, BytesView, Signature, dst? : BytesView) -> Bool
+
+pub struct Signature {
+  point : G2Point
+}
+pub fn Signature::bytes(Self) -> Bytes
+
+// Type aliases
+
+// Traits

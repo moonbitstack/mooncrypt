@@ -1,0 +1,26 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/aead/gcmsiv"
+
+import {
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub let nonce_size : Int32
+
+pub fn polyval(BytesView, BytesView) -> Bytes
+
+pub let tag_size : Int32
+
+// Errors
+
+// Types and methods
+type GcmSiv
+pub fn GcmSiv::new(BytesView) -> Self raise @spec.Broken
+pub fn GcmSiv::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -> Bytes raise @spec.Broken
+pub fn GcmSiv::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -> Bytes
+pub impl @spec.Aead for GcmSiv
+
+// Type aliases
+
+// Traits

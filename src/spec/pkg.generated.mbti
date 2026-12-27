@@ -8,11 +8,31 @@ import {
 // Values
 pub fn blockwise(BytesView, Int32, (BytesView) -> Bytes) -> Bytes
 
+pub fn ct_cmov(Choice, FixedArray[Byte], BytesView) -> Unit
+
+pub fn ct_eq(BytesView, BytesView) -> Choice
+
+pub fn ct_eq_u32(UInt32, UInt32) -> Choice
+
+pub fn ct_eq_u64(UInt64, UInt64) -> Choice
+
+pub fn ct_lt_u32(UInt32, UInt32) -> Choice
+
+pub fn ct_lt_u64(UInt64, UInt64) -> Choice
+
+pub fn ct_select(Choice, Byte, Byte) -> Byte
+
+pub fn ct_select_u32(Choice, UInt32, UInt32) -> UInt32
+
+pub fn ct_select_u64(Choice, UInt64, UInt64) -> UInt64
+
 pub fn digest(&Hash, BytesView) -> Bytes
 
 pub fn eq(BytesView, BytesView) -> Bool
 
 pub fn wipe(FixedArray[Byte]) -> Unit
+
+pub fn[T, E : Error] with_secret(SecretBytes, (SecretBytes) -> T raise E) -> T raise E
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -26,6 +46,32 @@ pub fn Broken::not_equal(Self, Self) -> Bool
 pub fn Broken::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+type Choice
+pub fn Choice::bit_and(Self, Self) -> Self
+pub fn Choice::bit_not(Self) -> Self
+pub fn Choice::bit_or(Self, Self) -> Self
+pub fn Choice::bit_xor(Self, Self) -> Self
+pub fn Choice::false_() -> Self
+pub fn Choice::from_bool(Bool) -> Self
+pub fn Choice::from_u8(Byte) -> Self
+pub fn Choice::mask_u32(Self) -> UInt32
+pub fn Choice::mask_u64(Self) -> UInt64
+pub fn Choice::mask_u8(Self) -> Byte
+pub fn Choice::to_bool(Self) -> Bool
+pub fn Choice::to_u8(Self) -> Byte
+pub fn Choice::true_() -> Self
+
+type SecretBytes
+pub fn SecretBytes::as_fixed(Self) -> FixedArray[Byte]
+pub fn SecretBytes::ct_eq(Self, Self) -> Choice
+pub fn SecretBytes::from_bytes(BytesView) -> Self
+pub fn SecretBytes::is_zeroed(Self) -> Bool
+pub fn SecretBytes::length(Self) -> Int32
+pub fn SecretBytes::to_bytes(Self) -> Bytes
+pub fn SecretBytes::to_view(Self) -> BytesView
+pub fn SecretBytes::wipe(Self) -> Unit
+pub fn SecretBytes::wrap(FixedArray[Byte]) -> Self
+pub fn SecretBytes::zeros(Int32) -> Self
 
 // Type aliases
 
@@ -43,12 +89,22 @@ pub(open) trait Block {
   fn decrypt_blocks(Self, BytesView) -> Bytes
 }
 
+pub(open) trait Dh {
+  fn agree(Self, BytesView) -> Bytes raise Broken
+  fn public_size(Self) -> Int32
+  fn shared_size(Self) -> Int32
+}
+
 pub(open) trait Hash {
   fn write(Self, BytesView) -> Unit
   fn finish(Self) -> Bytes
   fn reset(Self) -> Unit
   fn size(Self) -> Int32
   fn block(Self) -> Int32
+}
+
+pub(open) trait Kdf {
+  fn derive_key(Self, ikm~ : BytesView, salt~ : BytesView, info~ : BytesView, len~ : Int32) -> Bytes raise Broken
 }
 
 pub(open) trait Kem {
@@ -67,6 +123,17 @@ pub(open) trait Signer {
   fn sign(Self, BytesView) -> Bytes
 }
 
+pub(open) trait StreamCipher {
+  fn apply(Self, BytesView) -> Bytes
+  fn seek(Self, UInt64) -> Unit
+}
+
 pub(open) trait Verifier {
   fn verify(Self, BytesView, BytesView) -> Bool
+}
+
+pub(open) trait Xof {
+  fn write(Self, BytesView) -> Unit
+  fn squeeze(Self, Int32) -> Bytes
+  fn reset(Self) -> Unit
 }

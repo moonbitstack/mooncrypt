@@ -57,6 +57,7 @@ pub fn Xof::absorb(Self, BytesView) -> Unit
 pub fn Xof::new(kind? : Kind, name? : BytesView, custom? : BytesView) -> Self
 pub fn Xof::reset(Self) -> Unit
 pub fn Xof::squeeze(Self, Int32) -> Bytes
+pub impl @spec.Xof for Xof
 
 // Type aliases
 

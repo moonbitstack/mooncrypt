@@ -141,6 +141,7 @@ pub fn mac(
 /// needed. The output length is not part of the sponge, so the first sixteen
 /// bytes of a sixty-four-byte tag are the whole sixteen-byte tag.
 struct KmacXof {
+  key_blk : Bytes
   xof : @sha3.Xof
   mut closed : Bool
 }
@@ -151,9 +152,10 @@ pub fn KmacXof::new(
   kind~ : Kind = Kmac128,
   custom~ : BytesView = b""[:],
 ) -> KmacXof {
+  let key_blk = key_block(key, kind)
   let xof = @sha3.Xof::new(kind=kind.shake(), name=name[:], custom~)
-  xof.absorb(key_block(key, kind)[:])
-  { xof, closed: false, }
+  xof.absorb(key_blk[:])
+  { key_blk, xof, closed: false, }
 }
 
 ///|
@@ -170,6 +172,29 @@ pub fn KmacXof::squeeze(self : KmacXof, len : Int32) -> Bytes {
     self.closed = true
   }
   self.xof.squeeze(len)
+}
+
+///|
+/// Reset back to the keyed initial state.
+pub fn KmacXof::reset(self : KmacXof) -> Unit {
+  self.xof.reset()
+  self.xof.absorb(self.key_blk[:])
+  self.closed = false
+}
+
+///|
+pub impl @spec.Xof for KmacXof with fn write(self : KmacXof, msg : BytesView) -> Unit {
+  self.write(msg)
+}
+
+///|
+pub impl @spec.Xof for KmacXof with fn squeeze(self : KmacXof, len : Int32) -> Bytes {
+  self.squeeze(len)
+}
+
+///|
+pub impl @spec.Xof for KmacXof with fn reset(self : KmacXof) -> Unit {
+  self.reset()
 }
 
 ///|

@@ -1,3 +1,15 @@
 predicate valid_tag_len(n : Int) {
   n >= 4 && n <= 16
 }
+
+predicate valid_choice(c : Int) {
+  c == 0 || c == 1
+}
+
+predicate valid_mlkem_level(k : Int) {
+  k == 2 || k == 3 || k == 4
+}
+
+predicate valid_shamir_params(t : Int, n : Int) {
+  t >= 2 && t <= n && n <= 255
+}

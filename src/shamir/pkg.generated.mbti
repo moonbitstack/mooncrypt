@@ -1,0 +1,35 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/shamir"
+
+import {
+  "moonbitlang/core/bigint",
+  "moonbitstack/mooncrypt/spec",
+  "moonbitstack/moonseed",
+}
+
+// Values
+pub fn combine(ArrayView[Share]) -> Bytes raise @spec.Broken
+
+pub fn feldman_deal(@bigint.BigInt, @bigint.BigInt, @bigint.BigInt, ArrayView[@bigint.BigInt], Int32) -> (FeldmanCommitment, Array[(Int32, @bigint.BigInt)]) raise @spec.Broken
+
+pub fn[S : @moonseed.Source] split(secret~ : BytesView, threshold~ : Int32, shares~ : Int32, S) -> Array[Share] raise @spec.Broken
+
+// Errors
+
+// Types and methods
+pub struct FeldmanCommitment {
+  p : @bigint.BigInt
+  q : @bigint.BigInt
+  g : @bigint.BigInt
+  commitments : Array[@bigint.BigInt]
+}
+pub fn FeldmanCommitment::verify_share(Self, Int32, @bigint.BigInt) -> Bool
+
+pub(all) struct Share {
+  index : Byte
+  value : Bytes
+}
+
+// Type aliases
+
+// Traits

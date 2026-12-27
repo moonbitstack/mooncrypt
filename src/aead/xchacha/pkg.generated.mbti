@@ -1,0 +1,26 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/aead/xchacha"
+
+import {
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub let key_size : Int32
+
+pub let nonce_size : Int32
+
+pub let tag_size : Int32
+
+// Errors
+
+// Types and methods
+type XChaChaPoly
+pub fn XChaChaPoly::new(BytesView) -> Self raise @spec.Broken
+pub fn XChaChaPoly::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -> Bytes raise @spec.Broken
+pub fn XChaChaPoly::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -> Bytes
+pub impl @spec.Aead for XChaChaPoly
+
+// Type aliases
+
+// Traits

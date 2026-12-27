@@ -1,0 +1,91 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/hpke"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/mooncrypt/spec",
+  "moonbitstack/moonseed",
+}
+
+// Values
+pub fn open_base(Suite, BytesView, BytesView, BytesView, BytesView, BytesView) -> Bytes raise @spec.Broken
+
+pub fn[S : @moonseed.Source] seal_base(Suite, BytesView, BytesView, BytesView, BytesView, S) -> (Bytes, Bytes) raise @spec.Broken
+
+pub fn setup_auth_psk_r(Suite, BytesView, BytesView, BytesView, BytesView, BytesView, BytesView) -> ReceiverContext raise @spec.Broken
+
+pub fn setup_auth_psk_s_with(Suite, BytesView, BytesView, BytesView, BytesView, BytesView, BytesView) -> (Bytes, SenderContext) raise @spec.Broken
+
+pub fn setup_auth_r(Suite, BytesView, BytesView, BytesView, BytesView) -> ReceiverContext raise @spec.Broken
+
+pub fn setup_auth_s_with(Suite, BytesView, BytesView, BytesView, BytesView) -> (Bytes, SenderContext) raise @spec.Broken
+
+pub fn setup_base_r(Suite, BytesView, BytesView, BytesView) -> ReceiverContext raise @spec.Broken
+
+pub fn[S : @moonseed.Source] setup_base_s(Suite, BytesView, BytesView, S) -> (Bytes, SenderContext) raise @spec.Broken
+
+pub fn setup_base_s_with(Suite, BytesView, BytesView, BytesView) -> (Bytes, SenderContext) raise @spec.Broken
+
+pub fn setup_psk_r(Suite, BytesView, BytesView, BytesView, BytesView, BytesView) -> ReceiverContext raise @spec.Broken
+
+pub fn setup_psk_s_with(Suite, BytesView, BytesView, BytesView, BytesView, BytesView) -> (Bytes, SenderContext) raise @spec.Broken
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AeadId {
+  Aes128Gcm
+  Aes256Gcm
+  ChaCha20Poly1305
+  ExportOnly
+}
+pub fn AeadId::code(Self) -> Int32
+pub fn AeadId::n_k(Self) -> Int32
+pub fn AeadId::n_n(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KdfId {
+  HkdfSha256
+  HkdfSha384
+  HkdfSha512
+}
+pub fn KdfId::code(Self) -> Int32
+pub fn KdfId::n_h(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KemId {
+  DhkemP256HkdfSha256
+  DhkemX25519HkdfSha256
+}
+pub fn KemId::code(Self) -> Int32
+pub fn KemId::n_enc(Self) -> Int32
+pub fn KemId::n_secret(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Mode {
+  Base
+  Psk
+  Auth
+  AuthPsk
+}
+
+type ReceiverContext
+pub fn ReceiverContext::export_secret(Self, BytesView, Int32) -> Bytes
+pub fn ReceiverContext::open(Self, BytesView, BytesView) -> Bytes raise @spec.Broken
+
+type SenderContext
+pub fn SenderContext::export_secret(Self, BytesView, Int32) -> Bytes
+pub fn SenderContext::seal(Self, BytesView, BytesView) -> Bytes raise @spec.Broken
+
+pub(all) struct Suite {
+  kem : KemId
+  kdf : KdfId
+  aead : AeadId
+}
+pub fn Suite::x25519_aes128() -> Self
+pub fn Suite::x25519_chacha() -> Self
+
+// Type aliases
+
+// Traits

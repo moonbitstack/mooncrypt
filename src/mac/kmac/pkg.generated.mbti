@@ -34,8 +34,10 @@ pub impl @spec.Mac for Kmac
 
 type KmacXof
 pub fn KmacXof::new(BytesView, kind? : Kind, custom? : BytesView) -> Self
+pub fn KmacXof::reset(Self) -> Unit
 pub fn KmacXof::squeeze(Self, Int32) -> Bytes
 pub fn KmacXof::write(Self, BytesView) -> Unit
+pub impl @spec.Xof for KmacXof
 
 // Type aliases
 

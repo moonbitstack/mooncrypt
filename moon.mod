@@ -1,6 +1,6 @@
 name = "moonbitstack/mooncrypt"
 
-version = "0.8.0"
+version = "0.9.0"
 
 readme = "README.md"
 
@@ -95,14 +95,30 @@ keywords = [
   "ring",
   "rustcrypto",
   "noble-ciphers",
+  "aes-gcm-siv",
+  "gcm-siv",
+  "xchacha20-poly1305",
+  "ascon",
+  "ristretto255",
+  "decaf448",
+  "bls12-381",
+  "pairing",
+  "x-wing",
+  "hpke",
+  "oprf",
+  "voprf",
+  "poprf",
+  "shamir",
+  "vss",
 ]
 
 description = "Cryptographic algorithms for MoonBit, one per package."
 
 import {
-  "moonbitstack/moonbase@0.8.0",
-  "moonbitstack/moondate@0.4.0",
-  "moonbitstack/moonseed@0.3.0",
+  "moonbitstack/moonbase@0.9.0",
+  "moonbitstack/moondate@0.5.0",
+  "moonbitstack/moonknob@0.5.0",
+  "moonbitstack/moonseed@0.4.0",
 }
 
 source = "src"

@@ -1,0 +1,60 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/pq/hybrid"
+
+import {
+  "moonbitstack/mooncrypt/spec",
+  "moonbitstack/moonseed",
+}
+
+// Values
+pub let p256_ciphertext_size : Int32
+
+pub let p256_public_size : Int32
+
+pub let p256_shared_size : Int32
+
+pub let xwing_ciphertext_size : Int32
+
+pub let xwing_private_size : Int32
+
+pub let xwing_public_size : Int32
+
+pub let xwing_shared_size : Int32
+
+// Errors
+
+// Types and methods
+type P256HybridPrivate
+pub fn P256HybridPrivate::decapsulate(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn[S : @moonseed.Source] P256HybridPrivate::generate(S) -> Self raise @moonseed.Unavailable
+pub fn P256HybridPrivate::public_key(Self) -> P256HybridPublic
+
+type P256HybridPublic
+pub fn P256HybridPublic::bytes(Self) -> Bytes
+pub fn[S : @moonseed.Source] P256HybridPublic::encapsulate(Self, S) -> (Bytes, Bytes) raise @spec.Broken
+pub fn P256HybridPublic::new(BytesView) -> Self raise @spec.Broken
+
+pub(all) struct P256MlKem768 {
+}
+pub impl @spec.Kem for P256MlKem768
+
+pub(all) struct XWing {
+}
+pub impl @spec.Kem for XWing
+
+type XWingPrivate
+pub fn XWingPrivate::decapsulate(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn XWingPrivate::from_seed(BytesView) -> Self raise @spec.Broken
+pub fn[S : @moonseed.Source] XWingPrivate::generate(S) -> Self raise @moonseed.Unavailable
+pub fn XWingPrivate::public_key(Self) -> XWingPublic
+pub fn XWingPrivate::seed(Self) -> Bytes
+
+type XWingPublic
+pub fn XWingPublic::bytes(Self) -> Bytes
+pub fn[S : @moonseed.Source] XWingPublic::encapsulate(Self, S) -> (Bytes, Bytes) raise @spec.Broken
+pub fn XWingPublic::encapsulate_with(Self, BytesView, BytesView) -> (Bytes, Bytes) raise @spec.Broken
+pub fn XWingPublic::new(BytesView) -> Self raise @spec.Broken
+
+// Type aliases
+
+// Traits

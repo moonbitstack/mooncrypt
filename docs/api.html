@@ -61,7 +61,7 @@
         <h1>Every package, in order</h1>
         <p class="lede">
           Generated from each package's interface file and the comments above its
-          declarations. 830 public declarations across 69
+          declarations. 981 public declarations across 74
           packages.
         </p>
       </div>
@@ -127,6 +127,14 @@
   fn decrypt_blocks(Self, BytesView) -&gt; Bytes
 }</div><p>A block cipher: a keyed permutation of a fixed-size block.</p><p>It is the thing a mode of operation is built on, which is why it is a contract rather than a concrete type — GCM is defined for any 128-bit block cipher, so it takes one of these and SM4-GCM costs nothing more than an SM4 that implements it.</p><p>Both directions are here although a counter mode needs only [`encrypt`]: a permutation that cannot be inverted is not a block cipher, and a mode such as CBC needs the inverse.</p></div>
 </div>
+<div class="item" id="spec-dh">
+<div class="name"><span class="kind">trait</span>Dh</div>
+<div class="body"><div class="sig">pub(open) trait Dh {
+  fn agree(Self, BytesView) -&gt; Bytes raise Broken
+  fn public_size(Self) -&gt; Int32
+  fn shared_size(Self) -&gt; Int32
+}</div><p>A non-interactive Diffie-Hellman key agreement scheme.</p></div>
+</div>
 <div class="item" id="spec-hash">
 <div class="name"><span class="kind">trait</span>Hash</div>
 <div class="body"><div class="sig">pub(open) trait Hash {
@@ -135,7 +143,13 @@
   fn reset(Self) -&gt; Unit
   fn size(Self) -&gt; Int32
   fn block(Self) -&gt; Int32
-}</div><p>A cryptographic hash, as a state you feed and then read.</p><p>Five methods and no more, because everything mooncrypt builds on top of a hash needs exactly these: HMAC needs [`block`] to size its pads, HKDF and PBKDF2 need [`size`] to count output blocks, and every one-shot needs [`write`] then [`finish`]. A third-party digest becomes usable throughout the library the moment it implements this.</p><p>[`finish`] does not consume the state, so a caller may keep writing and read again; [`reset`] returns it to the initial vector, which is how HMAC reuses one allocation for both passes.</p></div>
+}</div><p>A hash, as a state you feed and then read.</p><p>Five methods and no more, because everything mooncrypt builds on top of a hash needs exactly these: HMAC needs [`block`] to size its pads, HKDF and PBKDF2 need [`size`] to count output blocks, and every one-shot needs [`write`] then [`finish`]. A third-party digest becomes usable throughout the library the moment it implements this.</p><p>[`finish`] does not consume the state, so a caller may keep writing and read again; [`reset`] returns it to the initial vector, which is how HMAC reuses one allocation for both passes.</p></div>
+</div>
+<div class="item" id="spec-kdf">
+<div class="name"><span class="kind">trait</span>Kdf</div>
+<div class="body"><div class="sig">pub(open) trait Kdf {
+  fn derive_key(Self, ikm~ : BytesView, salt~ : BytesView, info~ : BytesView, len~ : Int32) -&gt; Bytes raise Broken
+}</div><p>A key derivation function: turn input keying material and optional salt and context info into a derived key of `len` bytes.</p></div>
 </div>
 <div class="item" id="spec-kem">
 <div class="name"><span class="kind">trait</span>Kem</div>
@@ -159,11 +173,34 @@
   fn sign(Self, BytesView) -&gt; Bytes
 }</div><p>Something that holds a private key and can sign with it.</p></div>
 </div>
+<div class="item" id="spec-streamcipher">
+<div class="name"><span class="kind">trait</span>StreamCipher</div>
+<div class="body"><div class="sig">pub(open) trait StreamCipher {
+  fn apply(Self, BytesView) -&gt; Bytes
+  fn seek(Self, UInt64) -&gt; Unit
+}</div><p>A synchronous stream cipher: XOR keystream bytes into a buffer in place or return the transformed copy.</p></div>
+</div>
 <div class="item" id="spec-verifier">
 <div class="name"><span class="kind">trait</span>Verifier</div>
 <div class="body"><div class="sig">pub(open) trait Verifier {
   fn verify(Self, BytesView, BytesView) -&gt; Bool
 }</div><p>Something that holds a public key and can check a signature.</p><p>It answers `Bool` and never raises: a bad signature is an expected answer, not an exceptional one, and raising here invites a caller to swallow the error and carry on.</p></div>
+</div>
+<div class="item" id="spec-xof">
+<div class="name"><span class="kind">trait</span>Xof</div>
+<div class="body"><div class="sig">pub(open) trait Xof {
+  fn write(Self, BytesView) -&gt; Unit
+  fn squeeze(Self, Int32) -&gt; Bytes
+  fn reset(Self) -&gt; Unit
+}</div><p>An extendable-output function: absorb arbitrary input, then squeeze any number of output bytes across one or more calls.</p></div>
+</div>
+<div class="item" id="spec-choice">
+<div class="name"><span class="kind">type</span>Choice</div>
+<div class="body"><div class="sig">type Choice</div><p>A constant-time boolean represented as a single byte that is always either `0` or `1`, manipulated exclusively through bitwise arithmetic to avoid secret-dependent branches.</p></div>
+</div>
+<div class="item" id="spec-secretbytes">
+<div class="name"><span class="kind">type</span>SecretBytes</div>
+<div class="body"><div class="sig">type SecretBytes</div><p>An opaque mutable buffer for key material that supports explicit zeroization and constant-time equality.</p></div>
 </div>
 <div class="item" id="spec-broken">
 <div class="name"><span class="kind">error</span>Broken</div>
@@ -173,9 +210,137 @@
   Weak
 }</div></div>
 </div>
+<div class="item" id="spec-choice-bit-and">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>bit_and</div>
+<div class="body"><div class="sig">pub fn Choice::bit_and(Self, Self) -&gt; Self</div><p>Constant-time logical AND.</p></div>
+</div>
+<div class="item" id="spec-choice-bit-not">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>bit_not</div>
+<div class="body"><div class="sig">pub fn Choice::bit_not(Self) -&gt; Self</div><p>Constant-time logical NOT.</p></div>
+</div>
+<div class="item" id="spec-choice-bit-or">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>bit_or</div>
+<div class="body"><div class="sig">pub fn Choice::bit_or(Self, Self) -&gt; Self</div><p>Constant-time logical OR.</p></div>
+</div>
+<div class="item" id="spec-choice-bit-xor">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>bit_xor</div>
+<div class="body"><div class="sig">pub fn Choice::bit_xor(Self, Self) -&gt; Self</div><p>Constant-time logical XOR.</p></div>
+</div>
+<div class="item" id="spec-choice-false">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>false_</div>
+<div class="body"><div class="sig">pub fn Choice::false_() -&gt; Self</div><p>Constant-time `false`.</p></div>
+</div>
+<div class="item" id="spec-choice-from-bool">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>from_bool</div>
+<div class="body"><div class="sig">pub fn Choice::from_bool(Bool) -&gt; Self</div><p>Construct a `Choice` from a `Bool`.</p></div>
+</div>
+<div class="item" id="spec-choice-from-u8">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>from_u8</div>
+<div class="body"><div class="sig">pub fn Choice::from_u8(Byte) -&gt; Self</div><p>Construct a `Choice` from `0` or `1` (normalizes any non-zero byte to `1` without branching).</p></div>
+</div>
+<div class="item" id="spec-choice-mask-u32">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>mask_u32</div>
+<div class="body"><div class="sig">pub fn Choice::mask_u32(Self) -&gt; UInt32</div><p>Bitwise all-ones 32-bit mask when `self` is `1`, all-zeroes when `0`.</p></div>
+</div>
+<div class="item" id="spec-choice-mask-u64">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>mask_u64</div>
+<div class="body"><div class="sig">pub fn Choice::mask_u64(Self) -&gt; UInt64</div><p>Bitwise all-ones 64-bit mask when `self` is `1`, all-zeroes when `0`.</p></div>
+</div>
+<div class="item" id="spec-choice-mask-u8">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>mask_u8</div>
+<div class="body"><div class="sig">pub fn Choice::mask_u8(Self) -&gt; Byte</div><p>Bitwise all-ones mask when `self` is `1`, all-zeroes when `0`.</p></div>
+</div>
+<div class="item" id="spec-choice-to-bool">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>to_bool</div>
+<div class="body"><div class="sig">pub fn Choice::to_bool(Self) -&gt; Bool</div><p>Convert to `Bool` at the boundary after secret-dependent work is done.</p></div>
+</div>
+<div class="item" id="spec-choice-to-u8">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>to_u8</div>
+<div class="body"><div class="sig">pub fn Choice::to_u8(Self) -&gt; Byte</div><p>Unwrap the underlying byte (`0` or `1`).</p></div>
+</div>
+<div class="item" id="spec-choice-true">
+<div class="name"><span class="kind">fn</span><span class="dim">Choice::</span>true_</div>
+<div class="body"><div class="sig">pub fn Choice::true_() -&gt; Self</div><p>Constant-time `true`.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-as-fixed">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>as_fixed</div>
+<div class="body"><div class="sig">pub fn SecretBytes::as_fixed(Self) -&gt; FixedArray[Byte]</div><p>Borrow the underlying mutable buffer for a scoped operation.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-ct-eq">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>ct_eq</div>
+<div class="body"><div class="sig">pub fn SecretBytes::ct_eq(Self, Self) -&gt; Choice</div><p>Compare two secret buffers in constant time.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-from-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>from_bytes</div>
+<div class="body"><div class="sig">pub fn SecretBytes::from_bytes(BytesView) -&gt; Self</div><p>Copy `data` into a new `SecretBytes` buffer.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-is-zeroed">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>is_zeroed</div>
+<div class="body"><div class="sig">pub fn SecretBytes::is_zeroed(Self) -&gt; Bool</div><p>Check whether every byte in the secret buffer is currently zero in constant time.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-length">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>length</div>
+<div class="body"><div class="sig">pub fn SecretBytes::length(Self) -&gt; Int32</div><p>Length of the secret buffer in bytes.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-to-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>to_bytes</div>
+<div class="body"><div class="sig">pub fn SecretBytes::to_bytes(Self) -&gt; Bytes</div><p>Copy the secret bytes out as an immutable `Bytes`.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-to-view">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>to_view</div>
+<div class="body"><div class="sig">pub fn SecretBytes::to_view(Self) -&gt; BytesView</div><p>View the secret bytes without allocating.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-wipe">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>wipe</div>
+<div class="body"><div class="sig">pub fn SecretBytes::wipe(Self) -&gt; Unit</div><p>Overwrite every byte in the buffer with zero.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-wrap">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>wrap</div>
+<div class="body"><div class="sig">pub fn SecretBytes::wrap(FixedArray[Byte]) -&gt; Self</div><p>Wrap an existing `FixedArray[Byte]` without copying. Callers should not retain external references after passing ownership here.</p></div>
+</div>
+<div class="item" id="spec-secretbytes-zeros">
+<div class="name"><span class="kind">fn</span><span class="dim">SecretBytes::</span>zeros</div>
+<div class="body"><div class="sig">pub fn SecretBytes::zeros(Int32) -&gt; Self</div><p>Allocate a zero-initialized `SecretBytes` of `len` bytes.</p></div>
+</div>
 <div class="item" id="spec-blockwise">
 <div class="name"><span class="kind">fn</span>blockwise</div>
 <div class="body"><div class="sig">pub fn blockwise(BytesView, Int32, (BytesView) -&gt; Bytes) -&gt; Bytes</div><p>Every `size`-byte slice of `input` through `each`, in order and independently: what [`Block::encrypt_blocks`] and [`Block::decrypt_blocks`] do for a cipher with no faster batch path. Aborts on an input that is not a whole number of blocks, which is a caller's bug.</p></div>
+</div>
+<div class="item" id="spec-ct-cmov">
+<div class="name"><span class="kind">fn</span>ct_cmov</div>
+<div class="body"><div class="sig">pub fn ct_cmov(Choice, FixedArray[Byte], BytesView) -&gt; Unit</div><p>Conditionally copy `src` into `dst` in constant time when `c` is true. Aborts if `dst` and `src` have different lengths.</p></div>
+</div>
+<div class="item" id="spec-ct-eq">
+<div class="name"><span class="kind">fn</span>ct_eq</div>
+<div class="body"><div class="sig">pub fn ct_eq(BytesView, BytesView) -&gt; Choice</div><p>Constant-time equality returning `Choice`.</p></div>
+</div>
+<div class="item" id="spec-ct-eq-u32">
+<div class="name"><span class="kind">fn</span>ct_eq_u32</div>
+<div class="body"><div class="sig">pub fn ct_eq_u32(UInt32, UInt32) -&gt; Choice</div><p>Constant-time 32-bit unsigned equality returning `Choice`.</p></div>
+</div>
+<div class="item" id="spec-ct-eq-u64">
+<div class="name"><span class="kind">fn</span>ct_eq_u64</div>
+<div class="body"><div class="sig">pub fn ct_eq_u64(UInt64, UInt64) -&gt; Choice</div><p>Constant-time 64-bit unsigned equality returning `Choice`.</p></div>
+</div>
+<div class="item" id="spec-ct-lt-u32">
+<div class="name"><span class="kind">fn</span>ct_lt_u32</div>
+<div class="body"><div class="sig">pub fn ct_lt_u32(UInt32, UInt32) -&gt; Choice</div><p>Constant-time unsigned less-than (`a &lt; b`) for 32-bit values.</p></div>
+</div>
+<div class="item" id="spec-ct-lt-u64">
+<div class="name"><span class="kind">fn</span>ct_lt_u64</div>
+<div class="body"><div class="sig">pub fn ct_lt_u64(UInt64, UInt64) -&gt; Choice</div><p>Constant-time unsigned less-than (`a &lt; b`) for 64-bit values.</p></div>
+</div>
+<div class="item" id="spec-ct-select">
+<div class="name"><span class="kind">fn</span>ct_select</div>
+<div class="body"><div class="sig">pub fn ct_select(Choice, Byte, Byte) -&gt; Byte</div><p>Constant-time select between two bytes: returns `b` if `c` is true, else `a`.</p></div>
+</div>
+<div class="item" id="spec-ct-select-u32">
+<div class="name"><span class="kind">fn</span>ct_select_u32</div>
+<div class="body"><div class="sig">pub fn ct_select_u32(Choice, UInt32, UInt32) -&gt; UInt32</div><p>Constant-time select between two 32-bit unsigned integers.</p></div>
+</div>
+<div class="item" id="spec-ct-select-u64">
+<div class="name"><span class="kind">fn</span>ct_select_u64</div>
+<div class="body"><div class="sig">pub fn ct_select_u64(Choice, UInt64, UInt64) -&gt; UInt64</div><p>Constant-time select between two 64-bit unsigned integers.</p></div>
 </div>
 <div class="item" id="spec-digest">
 <div class="name"><span class="kind">fn</span>digest</div>
@@ -188,6 +353,10 @@
 <div class="item" id="spec-wipe">
 <div class="name"><span class="kind">fn</span>wipe</div>
 <div class="body"><div class="sig">pub fn wipe(FixedArray[Byte]) -&gt; Unit</div><p>Overwrite a buffer with zeroes.</p><p>Key material lives longer than the code that used it: a scratch array stays in whatever memory the runtime hands out next until something else writes over it. Erasing at the end of the operation shortens that window. Under a garbage collector it is a best-effort measure, not a guarantee — a copy the collector moved is out of reach — which is why keys are held in [`FixedArray`] here rather than in [`Bytes`], where they could not be erased at all.</p></div>
+</div>
+<div class="item" id="spec-with-secret">
+<div class="name"><span class="kind">fn</span>with_secret</div>
+<div class="body"><div class="sig">pub fn[T, E : Error] with_secret(SecretBytes, (SecretBytes) -&gt; T raise E) -&gt; T raise E</div></div>
 </div>
 </section>
 <h2 id="hash"><span class="no">02</span> Digests</h2>
@@ -211,15 +380,15 @@
 </div>
 <div class="item" id="hash-blake2-hasher-finish">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>finish</div>
-<div class="body"><div class="sig">pub fn Hasher::finish(Self) -&gt; Bytes</div><p>The last block is compressed here and nowhere else: BLAKE2 holds one block back, because the final block is marked as final and a block that was already compressed cannot be told otherwise.</p><p>It runs on copies, so a caller may read a digest and keep writing — the reading is what makes the copy worth it.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::finish(Self) -&gt; Bytes</div></div>
 </div>
 <div class="item" id="hash-blake2-hasher-new">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>new</div>
-<div class="body"><div class="sig">pub fn Hasher::new(kind? : Kind, len? : Int32, key? : BytesView, salt? : BytesView, person? : BytesView) -&gt; Self</div><p>A fresh hasher.</p><p>`len` is the digest length, and 0 means the full length for the variant. `salt` and `person` are fields of the parameter block, so their lengths must be exactly 0 or the variant's salt size — a short one is not zero-padded, it is a different parameter block. `key` is what makes this a MAC; it may be at most 64 bytes for `b` and 32 for `s`.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::new(kind? : Kind, len? : Int32, key? : BytesView, salt? : BytesView, person? : BytesView) -&gt; Self</div><p>A fresh hasher.</p></div>
 </div>
 <div class="item" id="hash-blake2-hasher-reset">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>reset</div>
-<div class="body"><div class="sig">pub fn Hasher::reset(Self) -&gt; Unit</div><p>Back to the parameterised state, key block and all.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::reset(Self) -&gt; Unit</div></div>
 </div>
 <div class="item" id="hash-blake2-hasher-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>size</div>
@@ -231,15 +400,15 @@
 </div>
 <div class="item" id="hash-blake2-kind-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>block</div>
-<div class="body"><div class="sig">pub fn Kind::block(Self) -&gt; Int32</div><p>The block length: 128 or 64 bytes.</p></div>
+<div class="body"><div class="sig">pub fn Kind::block(Self) -&gt; Int32</div></div>
 </div>
 <div class="item" id="hash-blake2-kind-salt-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>salt_size</div>
-<div class="body"><div class="sig">pub fn Kind::salt_size(Self) -&gt; Int32</div><p>The salt and personalisation lengths, 16 or 8 bytes.</p></div>
+<div class="body"><div class="sig">pub fn Kind::salt_size(Self) -&gt; Int32</div></div>
 </div>
 <div class="item" id="hash-blake2-kind-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>size</div>
-<div class="body"><div class="sig">pub fn Kind::size(Self) -&gt; Int32</div><p>The longest digest this variant can produce: 64 or 32 bytes.</p></div>
+<div class="body"><div class="sig">pub fn Kind::size(Self) -&gt; Int32</div></div>
 </div>
 <div class="item" id="hash-blake2-hash">
 <div class="name"><span class="kind">fn</span>hash</div>
@@ -252,9 +421,18 @@
 </section>
 <section class="pkg">
 <div class="pkg-head"><span class="no">02</span><h2>blake3</h2><span class="path">moonbitstack/mooncrypt/hash/blake3</span></div><p class="pkg-note">BLAKE3, the specification at https://github.com/BLAKE3-team/BLAKE3-specs</p><p class="pkg-note">One compression function, a binary tree of chunks, and an output that can be read to any length. The tree is built as the message arrives, so a hasher holds one chunk in progress and the roots of the subtrees already finished.</p>
+<div class="item" id="hash-blake3-baoslice">
+<div class="name"><span class="kind">type</span>BaoSlice</div>
+<div class="body"><div class="sig">pub(all) struct BaoSlice {
+  chunk_index : Int32
+  chunk_count : Int32
+  data : Bytes
+  proof : Array[(Bool, Bytes)]
+}</div><p>A Bao-style authenticated slice proof for a single 1024-byte chunk inside a BLAKE3 Merkle tree.</p></div>
+</div>
 <div class="item" id="hash-blake3-hasher">
 <div class="name"><span class="kind">type</span>Hasher</div>
-<div class="body"><div class="sig">type Hasher</div><p>A BLAKE3 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+<div class="body"><div class="sig">type Hasher</div><p>A BLAKE3 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code>, <code>@spec.Xof</code></div></div>
 </div>
 <div class="item" id="hash-blake3-block">
 <div class="name"><span class="kind">let</span>block</div>
@@ -274,7 +452,7 @@
 </div>
 <div class="item" id="hash-blake3-hasher-derive-key">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>derive_key</div>
-<div class="body"><div class="sig">pub fn Hasher::derive_key(BytesView) -&gt; Self</div><p>Key derivation mode: the context string is hashed first, and its digest becomes the key, so two contexts give two unrelated functions.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::derive_key(BytesView) -&gt; Self</div><p>Key derivation mode.</p></div>
 </div>
 <div class="item" id="hash-blake3-hasher-finish">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>finish</div>
@@ -282,7 +460,7 @@
 </div>
 <div class="item" id="hash-blake3-hasher-keyed">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>keyed</div>
-<div class="body"><div class="sig">pub fn Hasher::keyed(BytesView) -&gt; Self raise @spec.Broken</div><p>A keyed hasher, which is a MAC: the key stands in for the initial vector, so a keyed hash has no relation to the unkeyed one.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::keyed(BytesView) -&gt; Self raise @spec.Broken</div><p>A keyed hasher (MAC mode).</p></div>
 </div>
 <div class="item" id="hash-blake3-hasher-new">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>new</div>
@@ -290,11 +468,11 @@
 </div>
 <div class="item" id="hash-blake3-hasher-read">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>read</div>
-<div class="body"><div class="sig">pub fn Hasher::read(Self, Int32) -&gt; Bytes</div><p>Read `len` bytes of output from everything written so far, without disturbing the state: a caller may read and then keep writing.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::read(Self, Int32) -&gt; Bytes</div><p>Read `len` bytes of output from everything written so far without disturbing the absorb state.</p></div>
 </div>
 <div class="item" id="hash-blake3-hasher-reset">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>reset</div>
-<div class="body"><div class="sig">pub fn Hasher::reset(Self) -&gt; Unit</div><p>A keyed or deriving hasher cannot be reset to a bare state without losing what makes it that hasher, so this keeps the key and the flags.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::reset(Self) -&gt; Unit</div></div>
 </div>
 <div class="item" id="hash-blake3-hasher-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>size</div>
@@ -312,6 +490,10 @@
 <div class="name"><span class="kind">fn</span>derive_key</div>
 <div class="body"><div class="sig">pub fn derive_key(BytesView, BytesView, len? : Int32) -&gt; Bytes</div><p>Derive `len` bytes of key material for `context` from `material`.</p></div>
 </div>
+<div class="item" id="hash-blake3-encode-bao-slice">
+<div class="name"><span class="kind">fn</span>encode_bao_slice</div>
+<div class="body"><div class="sig">pub fn encode_bao_slice(BytesView, Int32) -&gt; BaoSlice raise @spec.Broken</div><p>Encode a Merkle inclusion proof for `chunk_index` of `msg`.</p></div>
+</div>
 <div class="item" id="hash-blake3-hash">
 <div class="name"><span class="kind">fn</span>hash</div>
 <div class="body"><div class="sig">pub fn hash(BytesView) -&gt; Bytes</div><p>Hash one whole message to 32 bytes.</p></div>
@@ -319,6 +501,10 @@
 <div class="item" id="hash-blake3-keyed-hash">
 <div class="name"><span class="kind">fn</span>keyed_hash</div>
 <div class="body"><div class="sig">pub fn keyed_hash(BytesView, BytesView, len? : Int32) -&gt; Bytes raise @spec.Broken</div><p>Keyed hash of one whole message, read to `len` bytes.</p></div>
+</div>
+<div class="item" id="hash-blake3-verify-bao-slice">
+<div class="name"><span class="kind">fn</span>verify_bao_slice</div>
+<div class="body"><div class="sig">pub fn verify_bao_slice(BaoSlice, BytesView) -&gt; Bool</div><p>Verify a `BaoSlice` against an expected 32-byte BLAKE3 root digest.</p></div>
 </div>
 </section>
 <section class="pkg">
@@ -430,7 +616,7 @@
 <div class="pkg-head"><span class="no">06</span><h2>sha2</h2><span class="path">moonbitstack/mooncrypt/hash/sha2</span></div><p class="pkg-ref">SHA-2, FIPS 180-4: https://doi.org/10.6028/NIST.FIPS.180-4</p><p class="pkg-note">All six members: SHA-224 and SHA-256 over 32-bit words, SHA-384, SHA-512, SHA-512/224 and SHA-512/256 over 64-bit words. They differ only in word width, initial vector and how much of the final state is published, so the two compression functions are written once and the family is a `Kind`.</p>
 <div class="item" id="hash-sha2-hasher">
 <div class="name"><span class="kind">type</span>Hasher</div>
-<div class="body"><div class="sig">type Hasher</div><p>A SHA-2 computation in progress.</p><p>Abstract on purpose: the state is a working buffer plus a chaining value, and reading either of them halfway through is never what a caller wants.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+<div class="body"><div class="sig">type Hasher</div><p>A SHA-2 computation in progress.</p><div class="sig">implements <code>@spec.Hash</code></div></div>
 </div>
 <div class="item" id="hash-sha2-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -488,7 +674,7 @@
 </div>
 <div class="item" id="hash-sha3-xof">
 <div class="name"><span class="kind">type</span>Xof</div>
-<div class="body"><div class="sig">type Xof</div><p>An extendable-output function: absorb a message, then read as many bytes as needed. Reading advances, so two reads return consecutive output rather than the same bytes twice.</p><p>Constructed with a `name` and `custom` it is cSHAKE, which is how KMAC and any other SP 800-185 construction separates its domain from every other use of the same permutation.</p></div>
+<div class="body"><div class="sig">type Xof</div><p>An extendable-output function (SHAKE or cSHAKE).</p><div class="sig">implements <code>@spec.Xof</code></div></div>
 </div>
 <div class="item" id="hash-sha3-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -507,7 +693,7 @@
 </div>
 <div class="item" id="hash-sha3-hasher-finish">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>finish</div>
-<div class="body"><div class="sig">pub fn Hasher::finish(Self) -&gt; Bytes</div><p>Reads on a copy of the state, so a caller may keep writing afterwards — the same rule SHA-2 follows here.</p></div>
+<div class="body"><div class="sig">pub fn Hasher::finish(Self) -&gt; Bytes</div></div>
 </div>
 <div class="item" id="hash-sha3-hasher-new">
 <div class="name"><span class="kind">fn</span><span class="dim">Hasher::</span>new</div>
@@ -527,11 +713,11 @@
 </div>
 <div class="item" id="hash-sha3-kind-block">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>block</div>
-<div class="body"><div class="sig">pub fn Kind::block(Self) -&gt; Int32</div><p>The rate in bytes: how much of the 200-byte state a block of message fills before the permutation runs. The rest is capacity, and the security level is half of it.</p></div>
+<div class="body"><div class="sig">pub fn Kind::block(Self) -&gt; Int32</div><p>The rate in bytes.</p></div>
 </div>
 <div class="item" id="hash-sha3-kind-size">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>size</div>
-<div class="body"><div class="sig">pub fn Kind::size(Self) -&gt; Int32</div><p>The digest length in bytes. SHAKE has no fixed length; the value here is the conventional default output, 32 or 64 bytes, used when a caller asks for a `Hash` rather than a stream.</p></div>
+<div class="body"><div class="sig">pub fn Kind::size(Self) -&gt; Int32</div><p>The digest length in bytes. SHAKE defaults to 32 or 64 bytes when used as `Hash`.</p></div>
 </div>
 <div class="item" id="hash-sha3-xof-absorb">
 <div class="name"><span class="kind">fn</span><span class="dim">Xof::</span>absorb</div>
@@ -539,7 +725,7 @@
 </div>
 <div class="item" id="hash-sha3-xof-new">
 <div class="name"><span class="kind">fn</span><span class="dim">Xof::</span>new</div>
-<div class="body"><div class="sig">pub fn Xof::new(kind? : Kind, name? : BytesView, custom? : BytesView) -&gt; Self</div><p>A SHAKE, or a cSHAKE when `name` or `custom` is non-empty (SP 800-185 §3.3).</p><p>The two strings are not secret. `name` distinguishes one function from another and is fixed by the standard that defines the function; `custom` distinguishes one application from another. Both empty means plain SHAKE, whose suffix differs — 0x1f rather than 0x04 — so the two can never collide.</p></div>
+<div class="body"><div class="sig">pub fn Xof::new(kind? : Kind, name? : BytesView, custom? : BytesView) -&gt; Self</div><p>A SHAKE, or a cSHAKE when `name` or `custom` is non-empty (SP 800-185 §3.3).</p></div>
 </div>
 <div class="item" id="hash-sha3-xof-reset">
 <div class="name"><span class="kind">fn</span><span class="dim">Xof::</span>reset</div>
@@ -551,7 +737,7 @@
 </div>
 <div class="item" id="hash-sha3-bytepad">
 <div class="name"><span class="kind">fn</span>bytepad</div>
-<div class="body"><div class="sig">pub fn bytepad(BytesView, Int32) -&gt; Bytes</div><p>`bytepad(x, w)`: `x` padded with zeroes to a multiple of `w`, after its own length. A rate-sized `w` makes the following message start on a block boundary, which is what keeps a key from being read as message.</p></div>
+<div class="body"><div class="sig">pub fn bytepad(BytesView, Int32) -&gt; Bytes</div><p>`bytepad(x, w)` (SP 800-185 §2.3.3).</p></div>
 </div>
 <div class="item" id="hash-sha3-cshake128">
 <div class="name"><span class="kind">fn</span>cshake128</div>
@@ -563,7 +749,7 @@
 </div>
 <div class="item" id="hash-sha3-encode-string">
 <div class="name"><span class="kind">fn</span>encode_string</div>
-<div class="body"><div class="sig">pub fn encode_string(BytesView) -&gt; Bytes</div><p>`encode_string(s)`: the bit length, then the bytes (SP 800-185 §2.3.2).</p></div>
+<div class="body"><div class="sig">pub fn encode_string(BytesView) -&gt; Bytes</div><p>`encode_string(s)` (SP 800-185 §2.3.2).</p></div>
 </div>
 <div class="item" id="hash-sha3-hash">
 <div class="name"><span class="kind">fn</span>hash</div>
@@ -571,11 +757,11 @@
 </div>
 <div class="item" id="hash-sha3-left-encode">
 <div class="name"><span class="kind">fn</span>left_encode</div>
-<div class="body"><div class="sig">pub fn left_encode(UInt64) -&gt; Bytes</div><p>`left_encode(x)`: the length of `x` in bytes, then `x`, both big-endian (SP 800-185 §2.3.1).</p></div>
+<div class="body"><div class="sig">pub fn left_encode(UInt64) -&gt; Bytes</div><p>`left_encode(x)` (SP 800-185 §2.3.1).</p></div>
 </div>
 <div class="item" id="hash-sha3-right-encode">
 <div class="name"><span class="kind">fn</span>right_encode</div>
-<div class="body"><div class="sig">pub fn right_encode(UInt64) -&gt; Bytes</div><p>`right_encode(x)`: `x` big-endian, then its length in bytes (SP 800-185 §2.3.1). What tells a reader where an output length ends.</p></div>
+<div class="body"><div class="sig">pub fn right_encode(UInt64) -&gt; Bytes</div><p>`right_encode(x)` (SP 800-185 §2.3.1).</p></div>
 </div>
 <div class="item" id="hash-sha3-shake128">
 <div class="name"><span class="kind">fn</span>shake128</div>
@@ -810,7 +996,7 @@
 </div>
 <div class="item" id="mac-kmac-kmacxof">
 <div class="name"><span class="kind">type</span>KmacXof</div>
-<div class="body"><div class="sig">type KmacXof</div><p>The extendable-output form: absorb a message, then read as many bytes as needed. The output length is not part of the sponge, so the first sixteen bytes of a sixty-four-byte tag are the whole sixteen-byte tag.</p></div>
+<div class="body"><div class="sig">type KmacXof</div><p>The extendable-output form: absorb a message, then read as many bytes as needed. The output length is not part of the sponge, so the first sixteen bytes of a sixty-four-byte tag are the whole sixteen-byte tag.</p><div class="sig">implements <code>@spec.Xof</code></div></div>
 </div>
 <div class="item" id="mac-kmac-kind">
 <div class="name"><span class="kind">type</span>Kind</div>
@@ -846,6 +1032,10 @@
 <div class="item" id="mac-kmac-kmacxof-new">
 <div class="name"><span class="kind">fn</span><span class="dim">KmacXof::</span>new</div>
 <div class="body"><div class="sig">pub fn KmacXof::new(BytesView, kind? : Kind, custom? : BytesView) -&gt; Self</div></div>
+</div>
+<div class="item" id="mac-kmac-kmacxof-reset">
+<div class="name"><span class="kind">fn</span><span class="dim">KmacXof::</span>reset</div>
+<div class="body"><div class="sig">pub fn KmacXof::reset(Self) -&gt; Unit</div><p>Reset back to the keyed initial state.</p></div>
 </div>
 <div class="item" id="mac-kmac-kmacxof-squeeze">
 <div class="name"><span class="kind">fn</span><span class="dim">KmacXof::</span>squeeze</div>
@@ -1368,7 +1558,7 @@
 </div>
 <div class="item" id="sum-xxhash-xxh128">
 <div class="name"><span class="kind">fn</span>xxh128</div>
-<div class="body"><div class="sig">pub fn xxh128(BytesView, seed? : UInt64) -&gt; (UInt64, UInt64)</div><p>One-shot XXH3-128 hash of `data` returning `(high, low)` with optional `seed`.</p></div>
+<div class="body"><div class="sig">pub fn xxh128(BytesView, seed? : UInt64) -&gt; (UInt64, UInt64)</div></div>
 </div>
 <div class="item" id="sum-xxhash-xxh128-secret">
 <div class="name"><span class="kind">fn</span>xxh128_secret</div>
@@ -1435,9 +1625,21 @@
 <div class="name"><span class="kind">fn</span><span class="dim">Params::</span>new</div>
 <div class="body"><div class="sig">pub fn Params::new(memory? : Int32, passes? : Int32, lanes? : Int32) -&gt; Self</div><p>Check the three numbers before a derivation allocates anything.</p><p>`memory` has to leave room for eight blocks per lane, which is the point below which the reference block rule in §3.4.1 stops working; `lanes` has to be at least one and small enough that the lane number fits in the address computation; and `passes` has to be at least one, since zero passes would leave the memory untouched.</p></div>
 </div>
+<div class="item" id="kdf-argon2-hash-phc">
+<div class="name"><span class="kind">fn</span>hash_phc</div>
+<div class="body"><div class="sig">pub fn hash_phc(BytesView, BytesView, params? : Params, kind? : Kind, len? : Int32) -&gt; String</div><p>Hash a password and encode the result in PHC string format: `$argon2id$v=19$m=&lt;mem&gt;,t=&lt;passes&gt;,p=&lt;lanes&gt;$&lt;salt_b64&gt;$&lt;hash_b64&gt;`.</p></div>
+</div>
 <div class="item" id="kdf-argon2-key">
 <div class="name"><span class="kind">fn</span>key</div>
 <div class="body"><div class="sig">pub fn key(BytesView, BytesView, secret? : BytesView, ad? : BytesView, kind? : Kind, params? : Params, len? : Int32) -&gt; Bytes</div><p>Derive a key with Argon2.</p><p>`secret` is a pepper: a value kept outside the database, so that a stolen table is useless without it. `ad` is associated data, which binds the output to a context such as a user name. Both are optional and both change the result, which is why the RFC gives them their own length fields.</p><p>`len` is the tag length; anything from 4 bytes up is allowed, and the default matches what a password hash is normally stored as. `params` sets the cost, and `kind` picks the variant — leave both alone unless you know why not.</p><p>```moonbit nocheck let tag = @argon2.key( password, salt, kind=@argon2.Argon2id, params=@argon2.interactive, ) ```</p></div>
+</div>
+<div class="item" id="kdf-argon2-resolve-params">
+<div class="name"><span class="kind">fn</span>resolve_params</div>
+<div class="body"><div class="sig">pub fn resolve_params(preset? : Params, overrides? : Params, memory? : Int32, passes? : Int32, lanes? : Int32) -&gt; Params</div><p>Resolve Argon2 cost parameters across three precedence layers: `preset` (lowest) &lt; `overrides` &lt; explicit flat fields (highest).</p></div>
+</div>
+<div class="item" id="kdf-argon2-verify-phc">
+<div class="name"><span class="kind">fn</span>verify_phc</div>
+<div class="body"><div class="sig">pub fn verify_phc(BytesView, String) -&gt; Bool</div><p>Verify a password against a PHC-formatted Argon2 string in constant time.</p></div>
 </div>
 </section>
 <section class="pkg">
@@ -2315,7 +2517,78 @@
 <h2 id="aead"><span class="no">09</span> Authenticated encryption</h2>
 <p class="lede">Encryption that carries its own tag</p>
 <section class="pkg">
-<div class="pkg-head"><span class="no">01</span><h2>ccm</h2><span class="path">moonbitstack/mooncrypt/aead/ccm</span></div><p class="pkg-ref">CCM, NIST SP 800-38C and RFC 3610: https://www.rfc-editor.org/rfc/rfc3610</p><p class="pkg-note">Counter mode with CBC-MAC: the same key drives a MAC over the plaintext and a stream cipher over the same bytes, and the tag is masked with one more block of keystream. Two passes over the message is the price, and the reward is a construction simple enough to be worth using on hardware that has nothing but a block cipher — which is why 802.11 wrote it into WPA2.</p><p class="pkg-note">The nonce length is a parameter here, not a fixed number: 13 bytes is the usual choice, and the constraint is only that together with the message length it fills a block.</p>
+<div class="pkg-head"><span class="no">01</span><h2>ascon</h2><span class="path">moonbitstack/mooncrypt/aead/ascon</span></div>
+<div class="item" id="aead-ascon-ascon128">
+<div class="name"><span class="kind">type</span>Ascon128</div>
+<div class="body"><div class="sig">type Ascon128</div><p>NIST SP 800-232 `Ascon-AEAD128` (128-bit rate, 12/8 rounds).</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128a">
+<div class="name"><span class="kind">type</span>Ascon128a</div>
+<div class="body"><div class="sig">type Ascon128a</div><p>`Ascon-128a` (128-bit key, 128-bit nonce, 128-bit rate, 12/8 rounds).</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+</div>
+<div class="item" id="aead-ascon-asconhash256">
+<div class="name"><span class="kind">type</span>AsconHash256</div>
+<div class="body"><div class="sig">type AsconHash256</div><p>NIST SP 800-232 `Ascon-Hash256` (32-byte digest).</p><div class="sig">implements <code>@spec.Hash</code></div></div>
+</div>
+<div class="item" id="aead-ascon-asconxof128">
+<div class="name"><span class="kind">type</span>AsconXof128</div>
+<div class="body"><div class="sig">type AsconXof128</div><p>NIST SP 800-232 `Ascon-XOF128` extendable-output function.</p><div class="sig">implements <code>@spec.Xof</code></div></div>
+</div>
+<div class="item" id="aead-ascon-key-size">
+<div class="name"><span class="kind">let</span>key_size</div>
+<div class="body"><div class="sig">pub let key_size : Int32</div></div>
+</div>
+<div class="item" id="aead-ascon-nonce-size">
+<div class="name"><span class="kind">let</span>nonce_size</div>
+<div class="body"><div class="sig">pub let nonce_size : Int32</div></div>
+</div>
+<div class="item" id="aead-ascon-tag-size">
+<div class="name"><span class="kind">let</span>tag_size</div>
+<div class="body"><div class="sig">pub let tag_size : Int32</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128-new">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128::</span>new</div>
+<div class="body"><div class="sig">pub fn Ascon128::new(BytesView) -&gt; Self raise @spec.Broken</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128-open">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128::</span>open</div>
+<div class="body"><div class="sig">pub fn Ascon128::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -&gt; Bytes raise @spec.Broken</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128-seal">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128::</span>seal</div>
+<div class="body"><div class="sig">pub fn Ascon128::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128a-new">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128a::</span>new</div>
+<div class="body"><div class="sig">pub fn Ascon128a::new(BytesView) -&gt; Self raise @spec.Broken</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128a-open">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128a::</span>open</div>
+<div class="body"><div class="sig">pub fn Ascon128a::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -&gt; Bytes raise @spec.Broken</div></div>
+</div>
+<div class="item" id="aead-ascon-ascon128a-seal">
+<div class="name"><span class="kind">fn</span><span class="dim">Ascon128a::</span>seal</div>
+<div class="body"><div class="sig">pub fn Ascon128a::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="aead-ascon-asconhash256-new">
+<div class="name"><span class="kind">fn</span><span class="dim">AsconHash256::</span>new</div>
+<div class="body"><div class="sig">pub fn AsconHash256::new() -&gt; Self</div></div>
+</div>
+<div class="item" id="aead-ascon-asconxof128-new">
+<div class="name"><span class="kind">fn</span><span class="dim">AsconXof128::</span>new</div>
+<div class="body"><div class="sig">pub fn AsconXof128::new() -&gt; Self</div></div>
+</div>
+<div class="item" id="aead-ascon-hash256">
+<div class="name"><span class="kind">fn</span>hash256</div>
+<div class="body"><div class="sig">pub fn hash256(BytesView) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="aead-ascon-xof128">
+<div class="name"><span class="kind">fn</span>xof128</div>
+<div class="body"><div class="sig">pub fn xof128(BytesView, Int32) -&gt; Bytes</div></div>
+</div>
+</section>
+<section class="pkg">
+<div class="pkg-head"><span class="no">02</span><h2>ccm</h2><span class="path">moonbitstack/mooncrypt/aead/ccm</span></div><p class="pkg-ref">CCM, NIST SP 800-38C and RFC 3610: https://www.rfc-editor.org/rfc/rfc3610</p><p class="pkg-note">Counter mode with CBC-MAC: the same key drives a MAC over the plaintext and a stream cipher over the same bytes, and the tag is masked with one more block of keystream. Two passes over the message is the price, and the reward is a construction simple enough to be worth using on hardware that has nothing but a block cipher — which is why 802.11 wrote it into WPA2.</p><p class="pkg-note">The nonce length is a parameter here, not a fixed number: 13 bytes is the usual choice, and the constraint is only that together with the message length it fills a block.</p>
 <div class="item" id="aead-ccm-ccm">
 <div class="name"><span class="kind">type</span>Ccm</div>
 <div class="body"><div class="sig">pub struct Ccm {</div><p>CCM over any 128-bit block cipher.</p><p>The tag length is fixed when the context is made because it goes into the first byte of the MAC input: a 12-byte tag and a 16-byte tag are not the same computation truncated, they are different computations. It is also why CCM cannot be used with a tag shorter than four bytes — the encoding has no way to say so.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
@@ -2350,7 +2623,7 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">02</span><h2>chachapoly</h2><span class="path">moonbitstack/mooncrypt/aead/chachapoly</span></div><p class="pkg-note">AEAD_CHACHA20_POLY1305, RFC 8439 §2.8: https://www.rfc-editor.org/rfc/rfc8439#section-2.8</p><p class="pkg-note">The AEAD TLS 1.3 and QUIC name second, and the one to prefer where AES has no hardware: it is constant-time by construction, not by careful table avoidance.</p>
+<div class="pkg-head"><span class="no">03</span><h2>chachapoly</h2><span class="path">moonbitstack/mooncrypt/aead/chachapoly</span></div><p class="pkg-note">AEAD_CHACHA20_POLY1305, RFC 8439 §2.8: https://www.rfc-editor.org/rfc/rfc8439#section-2.8</p><p class="pkg-note">The AEAD TLS 1.3 and QUIC name second, and the one to prefer where AES has no hardware: it is constant-time by construction, not by careful table avoidance.</p>
 <div class="item" id="aead-chachapoly-chachapoly">
 <div class="name"><span class="kind">type</span>ChaChaPoly</div>
 <div class="body"><div class="sig">type ChaChaPoly</div><p>ChaCha20-Poly1305 under one 32-byte key. Nonces are 12 bytes and must never repeat under the same key.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
@@ -2377,7 +2650,7 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">03</span><h2>gcm</h2><span class="path">moonbitstack/mooncrypt/aead/gcm</span></div><p class="pkg-ref">Galois/Counter Mode, NIST SP 800-38D: https://doi.org/10.6028/NIST.SP.800-38D</p><p class="pkg-note">Over any 128-bit block cipher, because the mode is defined that way. Nonces of any length, and the tag lengths SP 800-38D names.</p>
+<div class="pkg-head"><span class="no">04</span><h2>gcm</h2><span class="path">moonbitstack/mooncrypt/aead/gcm</span></div><p class="pkg-ref">Galois/Counter Mode, NIST SP 800-38D: https://doi.org/10.6028/NIST.SP.800-38D</p><p class="pkg-note">Over any 128-bit block cipher, because the mode is defined that way. Nonces of any length, and the tag lengths SP 800-38D names.</p>
 <div class="item" id="aead-gcm-gcm">
 <div class="name"><span class="kind">type</span>Gcm</div>
 <div class="body"><div class="sig">type Gcm</div><p>Galois/Counter Mode over a block cipher (NIST SP 800-38D).</p><p>It is built on any 128-bit block cipher rather than on AES alone, because the mode is defined that way: `@gcm.Gcm::new(@aes.Cipher::new(key))` is AES-GCM, and an SM4 that satisfies [`@spec.Block`] is SM4-GCM with no further code.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
@@ -2404,7 +2677,38 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">04</span><h2>siv</h2><span class="path">moonbitstack/mooncrypt/aead/siv</span></div><p class="pkg-note">SIV, RFC 5297: https://www.rfc-editor.org/rfc/rfc5297</p><p class="pkg-note">SIV is the one widely deployed mode that does *not* fail catastrophically when a nonce is repeated. Instead of an independent random value, the nonce is just the last component of a vector of associated data, and that vector is hashed with CMAC to produce the synthetic IV. Repeating a nonce therefore reveals only that the same message was sent twice, not the XOR of two plaintexts, which is what a repeated nonce costs in CTR, GCM and CCM.</p><p class="pkg-note">The price is that the whole plaintext is read twice: once for the CMAC that produces the IV, and once for the CTR pass. SIV is for small, high-value messages — key wrapping, database fields, headers — not for bulk data.</p><p class="pkg-note">The key is split in half and each half drives a different cipher: one for the CMAC, one for the CTR. Both are passed in, so nothing here assumes AES.</p>
+<div class="pkg-head"><span class="no">05</span><h2>gcmsiv</h2><span class="path">moonbitstack/mooncrypt/aead/gcmsiv</span></div>
+<div class="item" id="aead-gcmsiv-gcmsiv">
+<div class="name"><span class="kind">type</span>GcmSiv</div>
+<div class="body"><div class="sig">type GcmSiv</div><p>An AES-GCM-SIV key schedule (128-bit or 256-bit).</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+</div>
+<div class="item" id="aead-gcmsiv-nonce-size">
+<div class="name"><span class="kind">let</span>nonce_size</div>
+<div class="body"><div class="sig">pub let nonce_size : Int32</div><p>Nonce length in bytes (96 bits).</p></div>
+</div>
+<div class="item" id="aead-gcmsiv-tag-size">
+<div class="name"><span class="kind">let</span>tag_size</div>
+<div class="body"><div class="sig">pub let tag_size : Int32</div><p>Authentication tag length in bytes (128 bits).</p></div>
+</div>
+<div class="item" id="aead-gcmsiv-gcmsiv-new">
+<div class="name"><span class="kind">fn</span><span class="dim">GcmSiv::</span>new</div>
+<div class="body"><div class="sig">pub fn GcmSiv::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Construct an `AES-GCM-SIV` instance for a 16-byte or 32-byte key.</p></div>
+</div>
+<div class="item" id="aead-gcmsiv-gcmsiv-open">
+<div class="name"><span class="kind">fn</span><span class="dim">GcmSiv::</span>open</div>
+<div class="body"><div class="sig">pub fn GcmSiv::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -&gt; Bytes raise @spec.Broken</div><p>Open `cipher` (`ciphertext || tag`) with `nonce` and `aad`.</p></div>
+</div>
+<div class="item" id="aead-gcmsiv-gcmsiv-seal">
+<div class="name"><span class="kind">fn</span><span class="dim">GcmSiv::</span>seal</div>
+<div class="body"><div class="sig">pub fn GcmSiv::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -&gt; Bytes</div><p>Seal `plain` with `nonce` and `aad`, returning `ciphertext || tag`.</p></div>
+</div>
+<div class="item" id="aead-gcmsiv-polyval">
+<div class="name"><span class="kind">fn</span>polyval</div>
+<div class="body"><div class="sig">pub fn polyval(BytesView, BytesView) -&gt; Bytes</div><p>Compute POLYVAL(h, data) over arbitrary-length `data` (zero-padded to 16-byte blocks).</p></div>
+</div>
+</section>
+<section class="pkg">
+<div class="pkg-head"><span class="no">06</span><h2>siv</h2><span class="path">moonbitstack/mooncrypt/aead/siv</span></div><p class="pkg-note">SIV, RFC 5297: https://www.rfc-editor.org/rfc/rfc5297</p><p class="pkg-note">SIV is the one widely deployed mode that does *not* fail catastrophically when a nonce is repeated. Instead of an independent random value, the nonce is just the last component of a vector of associated data, and that vector is hashed with CMAC to produce the synthetic IV. Repeating a nonce therefore reveals only that the same message was sent twice, not the XOR of two plaintexts, which is what a repeated nonce costs in CTR, GCM and CCM.</p><p class="pkg-note">The price is that the whole plaintext is read twice: once for the CMAC that produces the IV, and once for the CTR pass. SIV is for small, high-value messages — key wrapping, database fields, headers — not for bulk data.</p><p class="pkg-note">The key is split in half and each half drives a different cipher: one for the CMAC, one for the CTR. Both are passed in, so nothing here assumes AES.</p>
 <div class="item" id="aead-siv-siv">
 <div class="name"><span class="kind">type</span>Siv</div>
 <div class="body"><div class="sig">pub struct Siv {</div><p>SIV over two 128-bit block ciphers.</p><p>The two ciphers are keyed separately — see [`halves`] — and the same object can seal any number of messages. It also keeps one CMAC context between calls so that the two subkeys are not recomputed for every block of every message.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
@@ -2451,7 +2755,7 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">05</span><h2>sm4gcm</h2><span class="path">moonbitstack/mooncrypt/aead/sm4gcm</span></div><p class="pkg-ref">SM4-GCM: SM4 under Galois/Counter Mode, NIST SP 800-38D: https://doi.org/10.6028/NIST.SP.800-38D</p><p class="pkg-note">GCM is defined for any 128-bit block cipher, so this is SM4 plugged into the mode that already exists, offered ready-made because that is how it is used.</p>
+<div class="pkg-head"><span class="no">07</span><h2>sm4gcm</h2><span class="path">moonbitstack/mooncrypt/aead/sm4gcm</span></div><p class="pkg-ref">SM4-GCM: SM4 under Galois/Counter Mode, NIST SP 800-38D: https://doi.org/10.6028/NIST.SP.800-38D</p><p class="pkg-note">GCM is defined for any 128-bit block cipher, so this is SM4 plugged into the mode that already exists, offered ready-made because that is how it is used.</p>
 <div class="item" id="aead-sm4gcm-key-size">
 <div class="name"><span class="kind">let</span>key_size</div>
 <div class="body"><div class="sig">pub let key_size : Int32</div><p>The key length in bytes.</p></div>
@@ -2474,7 +2778,7 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">06</span><h2>stream</h2><span class="path">moonbitstack/mooncrypt/aead/stream</span></div><p class="pkg-note">STREAM, the chunked payload encryption of the age format: https://c2sp.org/age</p><p class="pkg-note">The payload is split into 64 KiB chunks, each sealed with ChaCha20-Poly1305 under a 12-byte nonce of an 11-byte big-endian counter and a final-chunk flag. This is the STREAM construction of Hoang-Reyhanitabar-Rogaway-Vizar, without the key prefix because the payload key is already 256 bits and derived from both the file key and the nonce.</p>
+<div class="pkg-head"><span class="no">08</span><h2>stream</h2><span class="path">moonbitstack/mooncrypt/aead/stream</span></div><p class="pkg-note">STREAM, the chunked payload encryption of the age format: https://c2sp.org/age</p><p class="pkg-note">The payload is split into 64 KiB chunks, each sealed with ChaCha20-Poly1305 under a 12-byte nonce of an 11-byte big-endian counter and a final-chunk flag. This is the STREAM construction of Hoang-Reyhanitabar-Rogaway-Vizar, without the key prefix because the payload key is already 256 bits and derived from both the file key and the nonce.</p>
 <div class="item" id="aead-stream-stream">
 <div class="name"><span class="kind">type</span>Stream</div>
 <div class="body"><div class="sig">type Stream</div><p>A STREAM sealer over ChaCha20-Poly1305, age's payload encryption.</p><p>The 16-byte payload nonce a file carries is used by the caller to derive the key, not here: this type only turns one byte string into ordered, independent chunks, so a long payload is authenticated a chunk at a time and can be read or written without holding all of it.</p></div>
@@ -2494,6 +2798,37 @@
 <div class="item" id="aead-stream-stream-seal">
 <div class="name"><span class="kind">fn</span><span class="dim">Stream::</span>seal</div>
 <div class="body"><div class="sig">pub fn Stream::seal(Self, BytesView) -&gt; Bytes</div><p>Seal a payload: split it into chunks, seal each under its counter and final flag, and concatenate. An empty payload still produces one empty final chunk, which is the sixteen-byte tag and nothing else — so a zero-length body never looks like an absent one.</p></div>
+</div>
+</section>
+<section class="pkg">
+<div class="pkg-head"><span class="no">09</span><h2>xchacha</h2><span class="path">moonbitstack/mooncrypt/aead/xchacha</span></div>
+<div class="item" id="aead-xchacha-xchachapoly">
+<div class="name"><span class="kind">type</span>XChaChaPoly</div>
+<div class="body"><div class="sig">type XChaChaPoly</div><p>An `XChaCha20-Poly1305` key.</p><div class="sig">implements <code>@spec.Aead</code></div></div>
+</div>
+<div class="item" id="aead-xchacha-key-size">
+<div class="name"><span class="kind">let</span>key_size</div>
+<div class="body"><div class="sig">pub let key_size : Int32</div><p>Key length in bytes (256 bits).</p></div>
+</div>
+<div class="item" id="aead-xchacha-nonce-size">
+<div class="name"><span class="kind">let</span>nonce_size</div>
+<div class="body"><div class="sig">pub let nonce_size : Int32</div><p>Extended nonce length in bytes (192 bits).</p></div>
+</div>
+<div class="item" id="aead-xchacha-tag-size">
+<div class="name"><span class="kind">let</span>tag_size</div>
+<div class="body"><div class="sig">pub let tag_size : Int32</div><p>Authentication tag length in bytes (128 bits).</p></div>
+</div>
+<div class="item" id="aead-xchacha-xchachapoly-new">
+<div class="name"><span class="kind">fn</span><span class="dim">XChaChaPoly::</span>new</div>
+<div class="body"><div class="sig">pub fn XChaChaPoly::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Construct an `XChaCha20-Poly1305` instance from a 32-byte key.</p></div>
+</div>
+<div class="item" id="aead-xchacha-xchachapoly-open">
+<div class="name"><span class="kind">fn</span><span class="dim">XChaChaPoly::</span>open</div>
+<div class="body"><div class="sig">pub fn XChaChaPoly::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -&gt; Bytes raise @spec.Broken</div><p>Open `cipher` (`ciphertext || tag`) with a 24-byte `nonce` and `aad`.</p></div>
+</div>
+<div class="item" id="aead-xchacha-xchachapoly-seal">
+<div class="name"><span class="kind">fn</span><span class="dim">XChaChaPoly::</span>seal</div>
+<div class="body"><div class="sig">pub fn XChaChaPoly::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -&gt; Bytes</div><p>Seal `plain` with a 24-byte `nonce` and associated data `aad`.</p></div>
 </div>
 </section>
 <h2 id="sign"><span class="no">10</span> Signatures</h2>
@@ -2593,7 +2928,7 @@
 </div>
 <div class="item" id="rsa-publickey-encrypt">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>encrypt</div>
-<div class="body"><div class="sig">pub fn PublicKey::encrypt(Self, BytesView, seed~ : BytesView, digest? : Digest, mgf? : Digest, label? : BytesView) -&gt; Bytes raise @spec.Broken</div><p>Encrypt under RSAES-OAEP (RFC 8017 §7.1.1), returning a block exactly as wide as the modulus.</p><p>`seed` is the `hLen` random octets OAEP masks with, and it is a required parameter rather than something drawn here: this library holds no entropy source, and the seed is what makes the same message encrypt differently twice. Go's `rsa.EncryptOAEP` and Rust's `rsa` crate take the randomness the same way. **Reusing a seed across messages destroys OAEP's security** — draw it fresh from the platform's CSPRNG for every call.</p><p>`digest` is the hash OAEP runs, and `mgf` the one MGF1 masks with; leaving `mgf` out uses `digest`, which is what Go and Node do, while Python and Java let the two differ, which is why it is a parameter here.</p><p>`digest` defaults to SHA-1: it is RFC 8017's own default, and what OpenSSL, Java's `OAEPParameterSpec.DEFAULT` and Node all take. OAEP does not rest on the hash's collision resistance, so this is not the choice it would be for a signature — but Go and Python require the caller to name it, and a new design should pass `digest=Sha256`.</p><p>The key's own `digest` and `scheme` govern signatures and are not consulted here; encryption and signing are separate schemes over the same key.</p></div>
+<div class="body"><div class="sig">pub fn PublicKey::encrypt(Self, BytesView, seed~ : BytesView, digest? : Digest, mgf? : Digest, label? : BytesView) -&gt; Bytes raise @spec.Broken</div></div>
 </div>
 <div class="item" id="rsa-publickey-encrypt-pkcs1">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>encrypt_pkcs1</div>
@@ -2978,7 +3313,7 @@
 <div class="body"><div class="sig">pub(all) struct PublicKey {
   x : @bigint.BigInt
   y : @bigint.BigInt
-}</div><p>A verification key: the public point.</p><div class="sig">implements <code>@spec.Verifier</code></div></div>
+}</div><div class="sig">implements <code>@spec.Verifier</code></div></div>
 </div>
 <div class="item" id="sign-sm2-default-id">
 <div class="name"><span class="kind">let</span>default_id</div>
@@ -2987,6 +3322,10 @@
 <div class="item" id="sign-sm2-size">
 <div class="name"><span class="kind">let</span>size</div>
 <div class="body"><div class="sig">pub let size : Int32</div><p>The coordinate width in bytes, and the width of each half of a signature.</p></div>
+</div>
+<div class="item" id="sign-sm2-privatekey-decrypt">
+<div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>decrypt</div>
+<div class="body"><div class="sig">pub fn PrivateKey::decrypt(Self, BytesView) -&gt; Bytes raise @spec.Broken</div><p>Decrypt a `C1 || C3 || C2` ciphertext produced by [`PublicKey::encrypt`].</p></div>
 </div>
 <div class="item" id="sign-sm2-privatekey-encode">
 <div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>encode</div>
@@ -3019,6 +3358,14 @@
 <div class="item" id="sign-sm2-publickey-encode">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>encode</div>
 <div class="body"><div class="sig">pub fn PublicKey::encode(Self) -&gt; Bytes</div><p>The uncompressed encoding, `04 ∥ X ∥ Y`.</p></div>
+</div>
+<div class="item" id="sign-sm2-publickey-encrypt">
+<div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>encrypt</div>
+<div class="body"><div class="sig">pub fn[S : @moonseed.Source] PublicKey::encrypt(Self, BytesView, S) -&gt; Bytes raise @spec.Broken</div></div>
+</div>
+<div class="item" id="sign-sm2-publickey-encrypt-with-k">
+<div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>encrypt_with_k</div>
+<div class="body"><div class="sig">pub fn PublicKey::encrypt_with_k(Self, BytesView, BytesView) -&gt; Bytes raise @spec.Broken</div><p>Encrypt `plain` using a deterministic ephemeral scalar `k` (GB/T 32918.4). Returns `C1 || C3 || C2` (65 + 32 + `plain.length()` bytes).</p></div>
 </div>
 <div class="item" id="sign-sm2-publickey-new">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>new</div>
@@ -3247,7 +3594,124 @@
 <h2 id="pq"><span class="no">12</span> Post-quantum</h2>
 <p class="lede">Lattice and hash-based schemes, from FIPS 203 to FIPS 205</p>
 <section class="pkg">
-<div class="pkg-head"><span class="no">01</span><h2>mldsa</h2><span class="path">moonbitstack/mooncrypt/pq/mldsa</span></div><p class="pkg-ref">ML-DSA, FIPS 204: https://doi.org/10.6028/NIST.FIPS.204</p><p class="pkg-note">A module-lattice signature over Z_8380417, with the rejection loop, the hint mechanism and the two interfaces the standard defines. One package because the three parameter sets differ only in their table entries.</p>
+<div class="pkg-head"><span class="no">01</span><h2>hybrid</h2><span class="path">moonbitstack/mooncrypt/pq/hybrid</span></div>
+<div class="item" id="pq-hybrid-p256hybridprivate">
+<div class="name"><span class="kind">type</span>P256HybridPrivate</div>
+<div class="body"><div class="sig">type P256HybridPrivate</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridpublic">
+<div class="name"><span class="kind">type</span>P256HybridPublic</div>
+<div class="body"><div class="sig">type P256HybridPublic</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256mlkem768">
+<div class="name"><span class="kind">type</span>P256MlKem768</div>
+<div class="body"><div class="sig">pub(all) struct P256MlKem768 {
+}</div><p>Marker implementing `@spec.Kem` for `P256MlKem768`.</p><div class="sig">implements <code>@spec.Kem</code></div></div>
+</div>
+<div class="item" id="pq-hybrid-xwing">
+<div class="name"><span class="kind">type</span>XWing</div>
+<div class="body"><div class="sig">pub(all) struct XWing {
+}</div><p>Marker implementing `@spec.Kem` for X-Wing (`X25519` + `ML-KEM-768`).</p><div class="sig">implements <code>@spec.Kem</code></div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate">
+<div class="name"><span class="kind">type</span>XWingPrivate</div>
+<div class="body"><div class="sig">type XWingPrivate</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingpublic">
+<div class="name"><span class="kind">type</span>XWingPublic</div>
+<div class="body"><div class="sig">type XWingPublic</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256-ciphertext-size">
+<div class="name"><span class="kind">let</span>p256_ciphertext_size</div>
+<div class="body"><div class="sig">pub let p256_ciphertext_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256-public-size">
+<div class="name"><span class="kind">let</span>p256_public_size</div>
+<div class="body"><div class="sig">pub let p256_public_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256-shared-size">
+<div class="name"><span class="kind">let</span>p256_shared_size</div>
+<div class="body"><div class="sig">pub let p256_shared_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwing-ciphertext-size">
+<div class="name"><span class="kind">let</span>xwing_ciphertext_size</div>
+<div class="body"><div class="sig">pub let xwing_ciphertext_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwing-private-size">
+<div class="name"><span class="kind">let</span>xwing_private_size</div>
+<div class="body"><div class="sig">pub let xwing_private_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwing-public-size">
+<div class="name"><span class="kind">let</span>xwing_public_size</div>
+<div class="body"><div class="sig">pub let xwing_public_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwing-shared-size">
+<div class="name"><span class="kind">let</span>xwing_shared_size</div>
+<div class="body"><div class="sig">pub let xwing_shared_size : Int32</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridprivate-decapsulate">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPrivate::</span>decapsulate</div>
+<div class="body"><div class="sig">pub fn P256HybridPrivate::decapsulate(Self, BytesView) -&gt; Bytes raise @spec.Broken</div><p>Decapsulate a `P256MlKem768` ciphertext (`ML-KEM-768 ct (1088) || P-256 SEC1 (65)`).</p></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridprivate-generate">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPrivate::</span>generate</div>
+<div class="body"><div class="sig">pub fn[S : @moonseed.Source] P256HybridPrivate::generate(S) -&gt; Self raise @moonseed.Unavailable</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridprivate-public-key">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPrivate::</span>public_key</div>
+<div class="body"><div class="sig">pub fn P256HybridPrivate::public_key(Self) -&gt; P256HybridPublic</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridpublic-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPublic::</span>bytes</div>
+<div class="body"><div class="sig">pub fn P256HybridPublic::bytes(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridpublic-encapsulate">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPublic::</span>encapsulate</div>
+<div class="body"><div class="sig">pub fn[S : @moonseed.Source] P256HybridPublic::encapsulate(Self, S) -&gt; (Bytes, Bytes) raise @spec.Broken</div></div>
+</div>
+<div class="item" id="pq-hybrid-p256hybridpublic-new">
+<div class="name"><span class="kind">fn</span><span class="dim">P256HybridPublic::</span>new</div>
+<div class="body"><div class="sig">pub fn P256HybridPublic::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Parse a `P256MlKem768` encapsulation key (`ML-KEM-768 ek (1184) || P-256 SEC1 uncompressed (65)`).</p></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate-decapsulate">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPrivate::</span>decapsulate</div>
+<div class="body"><div class="sig">pub fn XWingPrivate::decapsulate(Self, BytesView) -&gt; Bytes raise @spec.Broken</div><p>Decapsulate an X-Wing ciphertext `(ML-KEM-768 ct (1088) || X25519 ct (32))`.</p></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate-from-seed">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPrivate::</span>from_seed</div>
+<div class="body"><div class="sig">pub fn XWingPrivate::from_seed(BytesView) -&gt; Self raise @spec.Broken</div><p>Expand an X-Wing keypair from a 32-byte seed (draft-connolly-cfrg-xwing-kem §5.2).</p></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate-generate">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPrivate::</span>generate</div>
+<div class="body"><div class="sig">pub fn[S : @moonseed.Source] XWingPrivate::generate(S) -&gt; Self raise @moonseed.Unavailable</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate-public-key">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPrivate::</span>public_key</div>
+<div class="body"><div class="sig">pub fn XWingPrivate::public_key(Self) -&gt; XWingPublic</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingprivate-seed">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPrivate::</span>seed</div>
+<div class="body"><div class="sig">pub fn XWingPrivate::seed(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingpublic-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPublic::</span>bytes</div>
+<div class="body"><div class="sig">pub fn XWingPublic::bytes(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingpublic-encapsulate">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPublic::</span>encapsulate</div>
+<div class="body"><div class="sig">pub fn[S : @moonseed.Source] XWingPublic::encapsulate(Self, S) -&gt; (Bytes, Bytes) raise @spec.Broken</div></div>
+</div>
+<div class="item" id="pq-hybrid-xwingpublic-encapsulate-with">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPublic::</span>encapsulate_with</div>
+<div class="body"><div class="sig">pub fn XWingPublic::encapsulate_with(Self, BytesView, BytesView) -&gt; (Bytes, Bytes) raise @spec.Broken</div><p>Encapsulate deterministically using `es_x` (32B X25519 secret) and `m_pq` (32B ML-KEM randomness).</p></div>
+</div>
+<div class="item" id="pq-hybrid-xwingpublic-new">
+<div class="name"><span class="kind">fn</span><span class="dim">XWingPublic::</span>new</div>
+<div class="body"><div class="sig">pub fn XWingPublic::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Parse an X-Wing encapsulation key (`ML-KEM-768 ek (1184) || X25519 pk (32)`).</p></div>
+</div>
+</section>
+<section class="pkg">
+<div class="pkg-head"><span class="no">02</span><h2>mldsa</h2><span class="path">moonbitstack/mooncrypt/pq/mldsa</span></div><p class="pkg-ref">ML-DSA, FIPS 204: https://doi.org/10.6028/NIST.FIPS.204</p><p class="pkg-note">A module-lattice signature over Z_8380417, with the rejection loop, the hint mechanism and the two interfaces the standard defines. One package because the three parameter sets differ only in their table entries.</p>
 <div class="item" id="pq-mldsa-privatekey">
 <div class="name"><span class="kind">type</span>PrivateKey</div>
 <div class="body"><div class="sig">pub struct PrivateKey {</div><p>An ML-DSA signing key.</p><p>The components the rejection loop multiplies by are expanded once, here, and kept in the transform domain: every attempt needs them, and re-deriving them per attempt would cost more than the attempt itself. The public key is kept alongside because it is not part of the private key's bytes and computing it on demand would mean running the key generation again.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
@@ -3329,6 +3793,10 @@
 <div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>sign</div>
 <div class="body"><div class="sig">pub fn PrivateKey::sign(Self, BytesView, context? : BytesView, prehash? : PreHash) -&gt; Bytes</div><p>Sign a message.</p><p>This is the deterministic variant of FIPS 204 §5.2: a given key and message always produce the same signature, which is what `@spec.Signer` promises. [`sign_randomized`] is the hedged variant, and the one to prefer where a source of randomness is available and a fault attack is a concern.</p><p>`context` is the domain separator of FIPS 204 §5.2, at most [`context_size`] bytes: it distinguishes one use of a key from another and is not secret. A longer one is a programming error — a context is a protocol constant, never something a peer supplies — and stops the process rather than producing a signature that cannot be verified.</p><p>`prehash` switches to HashML-DSA (§5.4): the message is digested by that function and its object identifier is signed in front of the digest, so a signature over a pre-hash cannot be read as one over the message.</p></div>
 </div>
+<div class="item" id="pq-mldsa-privatekey-sign-mu">
+<div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>sign_mu</div>
+<div class="body"><div class="sig">pub fn PrivateKey::sign_mu(Self, BytesView) -&gt; Bytes raise @spec.Broken</div><p>Sign a 64-byte external message representative `mu` (FIPS 204 §6.2).</p></div>
+</div>
 <div class="item" id="pq-mldsa-privatekey-sign-randomized">
 <div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>sign_randomized</div>
 <div class="body"><div class="sig">pub fn[S : @moonseed.Source] PrivateKey::sign_randomized(Self, BytesView, S, context? : BytesView, prehash? : PreHash) -&gt; Bytes raise @moonseed.Unavailable</div></div>
@@ -3347,11 +3815,15 @@
 </div>
 <div class="item" id="pq-mldsa-publickey-verify">
 <div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>verify</div>
-<div class="body"><div class="sig">pub fn PublicKey::verify(Self, BytesView, BytesView, context? : BytesView, prehash? : PreHash) -&gt; Bool</div><p>Check a signature.</p><p>A signature that does not verify is a `false`, not an error: a bad signature is an expected answer from a peer, and raising here invites a caller to swallow it.</p></div>
+<div class="body"><div class="sig">pub fn PublicKey::verify(Self, BytesView, BytesView, context? : BytesView, prehash? : PreHash) -&gt; Bool</div></div>
+</div>
+<div class="item" id="pq-mldsa-publickey-verify-mu">
+<div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>verify_mu</div>
+<div class="body"><div class="sig">pub fn PublicKey::verify_mu(Self, BytesView, BytesView) -&gt; Bool</div><p>Verify a signature against a 64-byte external message representative `mu` (FIPS 204 §6.2).</p></div>
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">02</span><h2>mlkem</h2><span class="path">moonbitstack/mooncrypt/pq/mlkem</span></div><p class="pkg-ref">ML-KEM, FIPS 203: https://doi.org/10.6028/NIST.FIPS.203</p><p class="pkg-note">A module-LWE key encapsulation over Z_3329, with the compression and the implicit rejection that the standard fixes. One package because the three parameter sets differ only in their constants, which are a `Kind`.</p>
+<div class="pkg-head"><span class="no">03</span><h2>mlkem</h2><span class="path">moonbitstack/mooncrypt/pq/mlkem</span></div><p class="pkg-ref">ML-KEM, FIPS 203: https://doi.org/10.6028/NIST.FIPS.203</p><p class="pkg-note">A module-LWE key encapsulation over Z_3329, with the compression and the implicit rejection that the standard fixes. One package because the three parameter sets differ only in their constants, which are a `Kind`.</p>
 <div class="item" id="pq-mlkem-encapsulated">
 <div class="name"><span class="kind">type</span>Encapsulated</div>
 <div class="body"><div class="sig">pub(all) struct Encapsulated {
@@ -3445,7 +3917,7 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">03</span><h2>slhdsa</h2><span class="path">moonbitstack/mooncrypt/pq/slhdsa</span></div><p class="pkg-ref">SLH-DSA, FIPS 205: https://doi.org/10.6028/NIST.FIPS.205</p><p class="pkg-note">Hash-based signatures: a few-time FORS signature at the bottom, a hypertree of XMSS keys above it, and nothing but the set's hash throughout. The twelve parameter sets are one `Kind` because they differ only in their table row.</p>
+<div class="pkg-head"><span class="no">04</span><h2>slhdsa</h2><span class="path">moonbitstack/mooncrypt/pq/slhdsa</span></div><p class="pkg-ref">SLH-DSA, FIPS 205: https://doi.org/10.6028/NIST.FIPS.205</p><p class="pkg-note">Hash-based signatures: a few-time FORS signature at the bottom, a hypertree of XMSS keys above it, and nothing but the set's hash throughout. The twelve parameter sets are one `Kind` because they differ only in their table row.</p>
 <div class="item" id="pq-slhdsa-privatekey">
 <div class="name"><span class="kind">type</span>PrivateKey</div>
 <div class="body"><div class="sig">pub struct PrivateKey {</div><p>A SLH-DSA signing key.</p><p>The four parts are the signature's two secrets, the public seed and the public root; the last two are repeated in the verification key because a signer needs them and a key file should be one file.</p><div class="sig">implements <code>@spec.Signer</code></div></div>
@@ -3490,7 +3962,7 @@
 </div>
 <div class="item" id="pq-slhdsa-context-size">
 <div class="name"><span class="kind">let</span>context_size</div>
-<div class="body"><div class="sig">pub let context_size : Int32</div><p>The longest context string a signature may carry, in bytes.</p></div>
+<div class="body"><div class="sig">pub let context_size : Int32</div></div>
 </div>
 <div class="item" id="pq-slhdsa-kind-private-key">
 <div class="name"><span class="kind">fn</span><span class="dim">Kind::</span>private_key</div>
@@ -3574,7 +4046,7 @@
   tag : Int32
   value : BytesView
   raw : BytesView
-}</div><p>One decoded element: the tag byte, the contents, and `raw` — tag, length and contents together. `raw` is what a signature covers and how far to step to reach the next element.</p></div>
+}</div><p>One decoded element: the tag byte, the contents, and `raw` — tag, length and contents together.</p></div>
 </div>
 <div class="item" id="asn1-refused">
 <div class="name"><span class="kind">error</span>Refused</div>
@@ -3585,7 +4057,7 @@
 </div>
 <div class="item" id="asn1-bits-get">
 <div class="name"><span class="kind">fn</span><span class="dim">Bits::</span>get</div>
-<div class="body"><div class="sig">pub fn Bits::get(Self, Int32) -&gt; Bool</div><p>Whether bit `i` is set, counting from the most significant bit of the first byte — the numbering X.509 uses for keyUsage. Bits inside the padding, or past the end, read as unset.</p></div>
+<div class="body"><div class="sig">pub fn Bits::get(Self, Int32) -&gt; Bool</div><p>Whether bit `i` is set, counting from the most significant bit of the first byte — the numbering X.509 uses for keyUsage.</p></div>
 </div>
 <div class="item" id="asn1-refused-output">
 <div class="name"><span class="kind">fn</span><span class="dim">Refused::</span>output</div>
@@ -3613,19 +4085,19 @@
 </div>
 <div class="item" id="asn1-tlv-oid">
 <div class="name"><span class="kind">fn</span><span class="dim">Tlv::</span>oid</div>
-<div class="body"><div class="sig">pub fn Tlv::oid(Self) -&gt; String raise Refused</div><p>An OBJECT IDENTIFIER in dotted-decimal form. The first octet packs two arcs (X.690 §8.19.4); the rest are base-128, high bit set on every byte but an arc's last.</p></div>
+<div class="body"><div class="sig">pub fn Tlv::oid(Self) -&gt; String raise Refused</div><p>An OBJECT IDENTIFIER in dotted-decimal form.</p></div>
 </div>
 <div class="item" id="asn1-tlv-text">
 <div class="name"><span class="kind">fn</span><span class="dim">Tlv::</span>text</div>
-<div class="body"><div class="sig">pub fn Tlv::text(Self) -&gt; String raise Refused</div><p>A DirectoryString or IA5String as text — the string types an X.509 Name and a SAN entry are written in. UniversalString is refused: it is UTF-32 and no certificate in practice uses it.</p></div>
+<div class="body"><div class="sig">pub fn Tlv::text(Self) -&gt; String raise Refused</div><p>A DirectoryString or IA5String as text.</p></div>
 </div>
 <div class="item" id="asn1-tlv-time">
 <div class="name"><span class="kind">fn</span><span class="dim">Tlv::</span>time</div>
-<div class="body"><div class="sig">pub fn Tlv::time(Self) -&gt; Int64 raise Refused</div><p>A UTCTime or GeneralizedTime as seconds since the Unix epoch. RFC 5280 §4.1.2.5 pins both to the seconds-and-`Z` form, and a two-digit year to 1950..2049, so the other shapes X.690 allows are refused rather than guessed at.</p></div>
+<div class="body"><div class="sig">pub fn Tlv::time(Self) -&gt; Int64 raise Refused</div><p>A UTCTime or GeneralizedTime as seconds since the Unix epoch.</p></div>
 </div>
 <div class="item" id="asn1-ascii">
 <div class="name"><span class="kind">fn</span>ascii</div>
-<div class="body"><div class="sig">pub fn ascii(BytesView) -&gt; String raise Refused</div><p>Octets of one of the ASCII string types as text. Taken on its own because a subjectAltName tags its entries with the field number, not the string type, so the octets arrive with nothing left to dispatch on.</p></div>
+<div class="body"><div class="sig">pub fn ascii(BytesView) -&gt; String raise Refused</div><p>Octets of one of the ASCII string types as text.</p></div>
 </div>
 <div class="item" id="asn1-bit-string">
 <div class="name"><span class="kind">fn</span>bit_string</div>
@@ -3638,6 +4110,10 @@
 <div class="item" id="asn1-explicit">
 <div class="name"><span class="kind">fn</span>explicit</div>
 <div class="body"><div class="sig">pub fn explicit(Int32, Bytes) -&gt; Bytes</div><p>A context-specific constructed value `[tag_num]` wrapping `content` (tag `0xA0 | tag_num`) — the EXPLICIT tagging X.509 uses for the certificate version and extensions.</p></div>
+</div>
+<div class="item" id="asn1-generalized-time">
+<div class="name"><span class="kind">fn</span>generalized_time</div>
+<div class="body"><div class="sig">pub fn generalized_time(String) -&gt; Bytes</div><p>A DER GeneralizedTime (tag 0x18), the `YYYYMMDDHHMMSSZ` form X.509 validity uses from 2050 onward.</p></div>
 </div>
 <div class="item" id="asn1-integer">
 <div class="name"><span class="kind">fn</span>integer</div>
@@ -3661,11 +4137,11 @@
 </div>
 <div class="item" id="asn1-only">
 <div class="name"><span class="kind">fn</span>only</div>
-<div class="body"><div class="sig">pub fn only(BytesView) -&gt; Tlv raise Refused</div><p>Read the one element that is the whole of `input`. Bytes after it are an error — a certificate with a payload glued to its end is two documents, and the second one is not covered by the signature over the first.</p></div>
+<div class="body"><div class="sig">pub fn only(BytesView) -&gt; Tlv raise Refused</div><p>Read the one element that is the whole of `input`. Bytes after it are an error.</p></div>
 </div>
 <div class="item" id="asn1-read">
 <div class="name"><span class="kind">fn</span>read</div>
-<div class="body"><div class="sig">pub fn read(BytesView) -&gt; Tlv raise Refused</div><p>Read the element at the head of `input`. Raises rather than reading past the end: the length is checked against the bytes that remain, in 64-bit arithmetic so a length near 2^31 cannot wrap the check.</p></div>
+<div class="body"><div class="sig">pub fn read(BytesView) -&gt; Tlv raise Refused</div><p>Read the element at the head of `input`.</p></div>
 </div>
 <div class="item" id="asn1-sequence">
 <div class="name"><span class="kind">fn</span>sequence</div>
@@ -3686,6 +4162,10 @@
 <div class="item" id="asn1-utf8-string">
 <div class="name"><span class="kind">fn</span>utf8_string</div>
 <div class="body"><div class="sig">pub fn utf8_string(String) -&gt; Bytes</div><p>A DER UTF8String (tag 0x0c).</p></div>
+</div>
+<div class="item" id="asn1-validate-depth">
+<div class="name"><span class="kind">fn</span>validate_depth</div>
+<div class="body"><div class="sig">pub fn validate_depth(BytesView, max_depth? : Int32) -&gt; Tlv raise Refused</div><p>Recursively validate DER structure and enforce a maximum nesting depth.</p></div>
 </div>
 </section>
 <section class="pkg">
@@ -3708,7 +4188,166 @@
 </div>
 </section>
 <section class="pkg">
-<div class="pkg-head"><span class="no">03</span><h2>key</h2><span class="path">moonbitstack/mooncrypt/key</span></div><p class="pkg-ref">PKCS#1 (RFC 8017 appendix A) is RSA on its own: two integers for a public key, nine for a private one. PKCS#8 (RFC 5958) is the generic wrapper that says which algorithm the octets inside belong to, and SubjectPublicKeyInfo is the same idea for the public half — those two are what a modern key file holds. SEC1 (RFC 5915) is the elliptic-curve private key, with the curve name and the public point beside the scalar.</p><p class="pkg-note">Key files: PEM (RFC 7468) around DER (X.690), in the four shapes a key is actually stored in.</p><p class="pkg-note">This package is an encoding layer only: it moves numbers between bytes and structures and never touches an algorithm. Building a usable key from what it returns is one call into `mooncrypt/rsa` or `mooncrypt/curve`.</p>
+<div class="pkg-head"><span class="no">03</span><h2>bls12381</h2><span class="path">moonbitstack/mooncrypt/curve/bls12381</span></div>
+<div class="item" id="curve-bls12381-g1point">
+<div class="name"><span class="kind">type</span>G1Point</div>
+<div class="body"><div class="sig">type G1Point</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point">
+<div class="name"><span class="kind">type</span>G2Point</div>
+<div class="body"><div class="sig">type G2Point</div></div>
+</div>
+<div class="item" id="curve-bls12381-gtelem">
+<div class="name"><span class="kind">type</span>GtElem</div>
+<div class="body"><div class="sig">type GtElem</div><p>Target field element `c0 + c1*w` (`w^2 = v`) in `Fp12`.</p></div>
+</div>
+<div class="item" id="curve-bls12381-privatekey">
+<div class="name"><span class="kind">type</span>PrivateKey</div>
+<div class="body"><div class="sig">pub struct PrivateKey {</div><p>A BLS12-381 secret scalar in `1..r-1`.</p></div>
+</div>
+<div class="item" id="curve-bls12381-publickey">
+<div class="name"><span class="kind">type</span>PublicKey</div>
+<div class="body"><div class="sig">pub struct PublicKey {</div><p>A BLS12-381 public key (`G1` point).</p></div>
+</div>
+<div class="item" id="curve-bls12381-signature">
+<div class="name"><span class="kind">type</span>Signature</div>
+<div class="body"><div class="sig">pub struct Signature {</div><p>A BLS12-381 signature (`G2` point).</p></div>
+</div>
+<div class="item" id="curve-bls12381-default-dst">
+<div class="name"><span class="kind">let</span>default_dst</div>
+<div class="body"><div class="sig">pub let default_dst : Bytes</div><p>Default IETF BLS ciphersuite DST (`BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_NUL_`).</p></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-add">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>add</div>
+<div class="body"><div class="sig">pub fn G1Point::add(Self, Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-decode">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>decode</div>
+<div class="body"><div class="sig">pub fn G1Point::decode(BytesView) -&gt; Self raise @spec.Broken</div><p>Decode a 48-byte compressed G1 point, checking curve membership.</p></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-double">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>double</div>
+<div class="body"><div class="sig">pub fn G1Point::double(Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-encode">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>encode</div>
+<div class="body"><div class="sig">pub fn G1Point::encode(Self) -&gt; Bytes</div><p>Compressed 48-byte ZCash/IETF G1 encoding.</p></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-generator">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>generator</div>
+<div class="body"><div class="sig">pub fn G1Point::generator() -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-identity">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>identity</div>
+<div class="body"><div class="sig">pub fn G1Point::identity() -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-mul">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>mul</div>
+<div class="body"><div class="sig">pub fn G1Point::mul(Self, @bigint.BigInt) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g1point-neg">
+<div class="name"><span class="kind">fn</span><span class="dim">G1Point::</span>neg</div>
+<div class="body"><div class="sig">pub fn G1Point::neg(Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-add">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>add</div>
+<div class="body"><div class="sig">pub fn G2Point::add(Self, Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-double">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>double</div>
+<div class="body"><div class="sig">pub fn G2Point::double(Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-encode">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>encode</div>
+<div class="body"><div class="sig">pub fn G2Point::encode(Self) -&gt; Bytes</div><p>Compressed 96-byte ZCash/IETF G2 encoding.</p></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-generator">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>generator</div>
+<div class="body"><div class="sig">pub fn G2Point::generator() -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-identity">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>identity</div>
+<div class="body"><div class="sig">pub fn G2Point::identity() -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-mul">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>mul</div>
+<div class="body"><div class="sig">pub fn G2Point::mul(Self, @bigint.BigInt) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-g2point-neg">
+<div class="name"><span class="kind">fn</span><span class="dim">G2Point::</span>neg</div>
+<div class="body"><div class="sig">pub fn G2Point::neg(Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-gtelem-mul">
+<div class="name"><span class="kind">fn</span><span class="dim">GtElem::</span>mul</div>
+<div class="body"><div class="sig">pub fn GtElem::mul(Self, Self) -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-gtelem-one">
+<div class="name"><span class="kind">fn</span><span class="dim">GtElem::</span>one</div>
+<div class="body"><div class="sig">pub fn GtElem::one() -&gt; Self</div></div>
+</div>
+<div class="item" id="curve-bls12381-gtelem-pow">
+<div class="name"><span class="kind">fn</span><span class="dim">GtElem::</span>pow</div>
+<div class="body"><div class="sig">pub fn GtElem::pow(Self, @bigint.BigInt) -&gt; Self</div><p>Raise `self` to an arbitrary non-negative integer exponent.</p></div>
+</div>
+<div class="item" id="curve-bls12381-privatekey-new">
+<div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>new</div>
+<div class="body"><div class="sig">pub fn PrivateKey::new(BytesView) -&gt; Self raise @spec.Broken</div><p>Construct a private key from a 32-byte big-endian scalar.</p></div>
+</div>
+<div class="item" id="curve-bls12381-privatekey-public-key">
+<div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>public_key</div>
+<div class="body"><div class="sig">pub fn PrivateKey::public_key(Self) -&gt; PublicKey</div></div>
+</div>
+<div class="item" id="curve-bls12381-privatekey-sign">
+<div class="name"><span class="kind">fn</span><span class="dim">PrivateKey::</span>sign</div>
+<div class="body"><div class="sig">pub fn PrivateKey::sign(Self, BytesView, dst? : BytesView) -&gt; Signature</div><p>Sign `msg` under domain-separation tag `dst`.</p></div>
+</div>
+<div class="item" id="curve-bls12381-publickey-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>bytes</div>
+<div class="body"><div class="sig">pub fn PublicKey::bytes(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="curve-bls12381-publickey-verify">
+<div class="name"><span class="kind">fn</span><span class="dim">PublicKey::</span>verify</div>
+<div class="body"><div class="sig">pub fn PublicKey::verify(Self, BytesView, Signature, dst? : BytesView) -&gt; Bool</div><p>Verify `sig` on `msg` under `self` by checking `e(pk, H(msg)) == e(G1, sig)`.</p></div>
+</div>
+<div class="item" id="curve-bls12381-signature-bytes">
+<div class="name"><span class="kind">fn</span><span class="dim">Signature::</span>bytes</div>
+<div class="body"><div class="sig">pub fn Signature::bytes(Self) -&gt; Bytes</div></div>
+</div>
+<div class="item" id="curve-bls12381-aggregate">
+<div class="name"><span class="kind">fn</span>aggregate</div>
+<div class="body"><div class="sig">pub fn aggregate(ArrayView[Signature]) -&gt; Signature raise @spec.Broken</div><p>Aggregate multiple BLS signatures into a single `G2` point.</p></div>
+</div>
+<div class="item" id="curve-bls12381-final-exponentiation">
+<div class="name"><span class="kind">fn</span>final_exponentiation</div>
+<div class="body"><div class="sig">pub fn final_exponentiation(GtElem) -&gt; GtElem</div><p>Full final exponentiation `f^((q^12 - 1) / r)`.</p></div>
+</div>
+<div class="item" id="curve-bls12381-hash-to-g1">
+<div class="name"><span class="kind">fn</span>hash_to_g1</div>
+<div class="body"><div class="sig">pub fn hash_to_g1(BytesView, BytesView) -&gt; G1Point</div><p>Hash an arbitrary message and domain-separation tag to `G1` (RFC 9380 `expand_message_xmd`).</p></div>
+</div>
+<div class="item" id="curve-bls12381-hash-to-g2">
+<div class="name"><span class="kind">fn</span>hash_to_g2</div>
+<div class="body"><div class="sig">pub fn hash_to_g2(BytesView, BytesView) -&gt; G2Point</div><p>Hash an arbitrary message and domain-separation tag to `G2` (RFC 9380 `expand_message_xmd`).</p></div>
+</div>
+<div class="item" id="curve-bls12381-miller-loop">
+<div class="name"><span class="kind">fn</span>miller_loop</div>
+<div class="body"><div class="sig">pub fn miller_loop(G1Point, G2Point) -&gt; GtElem</div><p>Optimal Ate Miller loop for a single `(G1, G2)` pair.</p></div>
+</div>
+<div class="item" id="curve-bls12381-multi-miller-loop">
+<div class="name"><span class="kind">fn</span>multi_miller_loop</div>
+<div class="body"><div class="sig">pub fn multi_miller_loop(ArrayView[(G1Point, G2Point)]) -&gt; GtElem</div><p>Multi-pairing Miller loop over an array of `(G1, G2)` pairs.</p></div>
+</div>
+<div class="item" id="curve-bls12381-pairing">
+<div class="name"><span class="kind">fn</span>pairing</div>
+<div class="body"><div class="sig">pub fn pairing(G1Point, G2Point) -&gt; GtElem</div><p>Optimal Ate pairing `e(P, Q) -&gt; GtElem` on BLS12-381.</p></div>
+</div>
+<div class="item" id="curve-bls12381-verify-aggregate">
+<div class="name"><span class="kind">fn</span>verify_aggregate</div>
+<div class="body"><div class="sig">pub fn verify_aggregate(ArrayView[PublicKey], ArrayView[BytesView], Signature, dst? : BytesView) -&gt; Bool</div><p>Verify an aggregated signature over distinct messages: checks `∏ e(pk_i, H(msg_i)) == e(G1, sig)`.</p></div>
+</div>
+</section>
+<section class="pkg">
+<div class="pkg-head"><span class="no">04</span><h2>key</h2><span class="path">moonbitstack/mooncrypt/key</span></div><p class="pkg-ref">PKCS#1 (RFC 8017 appendix A) is RSA on its own: two integers for a public key, nine for a private one. PKCS#8 (RFC 5958) is the generic wrapper that says which algorithm the octets inside belong to, and SubjectPublicKeyInfo is the same idea for the public half — those two are what a modern key file holds. SEC1 (RFC 5915) is the elliptic-curve private key, with the curve name and the public point beside the scalar.</p><p class="pkg-note">Key files: PEM (RFC 7468) around DER (X.690), in the four shapes a key is actually stored in.</p><p class="pkg-note">This package is an encoding layer only: it moves numbers between bytes and structures and never touches an algorithm. Building a usable key from what it returns is one call into `mooncrypt/rsa` or `mooncrypt/curve`.</p>
 <div class="item" id="key-ecprivate">
 <div class="name"><span class="kind">type</span>EcPrivate</div>
 <div class="body"><div class="sig">pub(all) struct EcPrivate {

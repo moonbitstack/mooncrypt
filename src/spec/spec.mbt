@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-/// A cryptographic hash, as a state you feed and then read.
+/// A hash, as a state you feed and then read.
 ///
 /// Five methods and no more, because everything mooncrypt builds on top of a
 /// hash needs exactly these: HMAC needs [`block`] to size its pads, HKDF and
@@ -24,6 +24,53 @@ pub(open) trait Hash {
   fn size(Self) -> Int32
   /// The compression block length in bytes — what HMAC pads its key to.
   fn block(Self) -> Int32
+}
+
+///|
+/// An extendable-output function: absorb arbitrary input, then squeeze any
+/// number of output bytes across one or more calls.
+pub(open) trait Xof {
+  /// Absorb more input before squeezing.
+  fn write(Self, BytesView) -> Unit
+  /// Extract the next `len` output bytes, advancing the sponge/stream state.
+  fn squeeze(Self, Int32) -> Bytes
+  /// Reset to the initial empty state.
+  fn reset(Self) -> Unit
+}
+
+///|
+/// A key derivation function: turn input keying material and optional salt and
+/// context info into a derived key of `len` bytes.
+pub(open) trait Kdf {
+  /// Derive `len` bytes from `ikm`, `salt`, and `info`.
+  fn derive_key(
+    Self,
+    ikm~ : BytesView,
+    salt~ : BytesView,
+    info~ : BytesView,
+    len~ : Int32,
+  ) -> Bytes raise Broken
+}
+
+///|
+/// A synchronous stream cipher: XOR keystream bytes into a buffer in place or
+/// return the transformed copy.
+pub(open) trait StreamCipher {
+  /// Return the XOR of `input` with the next `input.length()` keystream bytes.
+  fn apply(Self, BytesView) -> Bytes
+  /// Advance the keystream state by `offset` bytes without emitting output.
+  fn seek(Self, UInt64) -> Unit
+}
+
+///|
+/// A non-interactive Diffie-Hellman key agreement scheme.
+pub(open) trait Dh {
+  /// Compute the shared secret between this local private state and `peer`.
+  fn agree(Self, BytesView) -> Bytes raise Broken
+  /// Byte length of an encoded public key.
+  fn public_size(Self) -> Int32
+  /// Byte length of the derived shared secret.
+  fn shared_size(Self) -> Int32
 }
 
 ///|

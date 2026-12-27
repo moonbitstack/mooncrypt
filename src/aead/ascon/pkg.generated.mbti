@@ -1,0 +1,44 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/aead/ascon"
+
+import {
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub fn hash256(BytesView) -> Bytes
+
+pub let key_size : Int32
+
+pub let nonce_size : Int32
+
+pub let tag_size : Int32
+
+pub fn xof128(BytesView, Int32) -> Bytes
+
+// Errors
+
+// Types and methods
+type Ascon128
+pub fn Ascon128::new(BytesView) -> Self raise @spec.Broken
+pub fn Ascon128::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -> Bytes raise @spec.Broken
+pub fn Ascon128::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -> Bytes
+pub impl @spec.Aead for Ascon128
+
+type Ascon128a
+pub fn Ascon128a::new(BytesView) -> Self raise @spec.Broken
+pub fn Ascon128a::open(Self, nonce~ : BytesView, cipher~ : BytesView, aad~ : BytesView) -> Bytes raise @spec.Broken
+pub fn Ascon128a::seal(Self, nonce~ : BytesView, plain~ : BytesView, aad~ : BytesView) -> Bytes
+pub impl @spec.Aead for Ascon128a
+
+type AsconHash256
+pub fn AsconHash256::new() -> Self
+pub impl @spec.Hash for AsconHash256
+
+type AsconXof128
+pub fn AsconXof128::new() -> Self
+pub impl @spec.Xof for AsconXof128
+
+// Type aliases
+
+// Traits

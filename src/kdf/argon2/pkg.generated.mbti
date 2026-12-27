@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn hash_phc(BytesView, BytesView, params? : Params, kind? : Kind, len? : Int32) -> String
+
 pub let interactive : Params
 
 pub fn key(BytesView, BytesView, secret? : BytesView, ad? : BytesView, kind? : Kind, params? : Params, len? : Int32) -> Bytes
@@ -13,6 +15,10 @@ pub fn key(BytesView, BytesView, secret? : BytesView, ad? : BytesView, kind? : K
 pub let minimum : Params
 
 pub let recommended : Params
+
+pub fn resolve_params(preset? : Params, overrides? : Params, memory? : Int32, passes? : Int32, lanes? : Int32) -> Params
+
+pub fn verify_phc(BytesView, String) -> Bool
 
 // Errors
 

@@ -1,0 +1,62 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/mooncrypt/oprf"
+
+import {
+  "moonbitstack/mooncrypt/group/ristretto",
+  "moonbitstack/mooncrypt/spec",
+}
+
+// Values
+pub fn blind_with(Byte, BytesView, @ristretto.RistrettoScalar) -> BlindState
+
+pub fn dleq_prove(Byte, @ristretto.RistrettoScalar, @ristretto.RistrettoPoint, @ristretto.RistrettoPoint, @ristretto.RistrettoPoint, @ristretto.RistrettoScalar) -> DleqProof
+
+pub fn dleq_verify(Byte, @ristretto.RistrettoPoint, @ristretto.RistrettoPoint, @ristretto.RistrettoPoint, DleqProof) -> Bool
+
+pub fn poprf_finalize(BytesView, BytesView, BlindState, BytesView, DleqProof, @ristretto.RistrettoPoint) -> Bytes raise @spec.Broken
+
+pub fn voprf_finalize(BytesView, BlindState, BytesView, DleqProof, @ristretto.RistrettoPoint) -> Bytes raise @spec.Broken
+
+// Errors
+
+// Types and methods
+pub struct BlindState {
+  blind : @ristretto.RistrettoScalar
+  blinded : @ristretto.RistrettoPoint
+}
+pub fn BlindState::encode(Self) -> Bytes
+
+pub(all) struct DleqProof {
+  c : @ristretto.RistrettoScalar
+  s : @ristretto.RistrettoScalar
+}
+
+pub(all) struct OprfClient {
+}
+pub fn OprfClient::finalize(BytesView, BlindState, BytesView) -> Bytes raise @spec.Broken
+
+pub struct OprfServer {
+  sk : @ristretto.RistrettoScalar
+}
+pub fn OprfServer::blind_evaluate(Self, BytesView) -> Bytes raise @spec.Broken
+pub fn OprfServer::new(@ristretto.RistrettoScalar) -> Self
+
+pub struct PoprfServer {
+  sk : @ristretto.RistrettoScalar
+  pk : @ristretto.RistrettoPoint
+}
+pub fn PoprfServer::blind_evaluate_with(Self, BytesView, BytesView, @ristretto.RistrettoScalar) -> (Bytes, DleqProof) raise @spec.Broken
+pub fn PoprfServer::new(@ristretto.RistrettoScalar) -> Self
+pub fn PoprfServer::public_key(Self) -> @ristretto.RistrettoPoint
+
+pub struct VoprfServer {
+  sk : @ristretto.RistrettoScalar
+  pk : @ristretto.RistrettoPoint
+}
+pub fn VoprfServer::blind_evaluate_with(Self, BytesView, @ristretto.RistrettoScalar) -> (Bytes, DleqProof) raise @spec.Broken
+pub fn VoprfServer::new(@ristretto.RistrettoScalar) -> Self
+pub fn VoprfServer::public_key(Self) -> @ristretto.RistrettoPoint
+
+// Type aliases
+
+// Traits

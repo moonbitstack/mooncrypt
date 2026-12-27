@@ -1,167 +1,12 @@
 // Copyright 2026 Leo Cheng
 // SPDX-License-Identifier: Apache-2.0
 
-// The byte layer a certificate and a key file are built on. The package name
-// carries the prefix, so a writer is named after the X.690 type it produces and
-// a reader after what it gives back.
+// Strict DER reader (X.690) with 64-bit length overflow guards and nesting
+// depth enforcement.
 
 ///|
-/// Encode a definite length (X.690 §8.1.3): the short form is the single byte for lengths under
-/// 128; the long form is `0x80 | n` followed by the length in `n` big-endian bytes.
-pub fn length_of(n : Int32) -> Bytes {
-  if n < 128 {
-    let b = Buffer()
-    b.write_byte(n.to_byte())
-    b.to_bytes()
-  } else {
-    let digits = []
-    let mut m = n
-    while m > 0 {
-      digits.push(m % 256)
-      m = m / 256
-    }
-    let be = digits.rev()
-    let buf = Buffer()
-    buf.write_byte((0x80 | be.length()).to_byte())
-    for d in be {
-      buf.write_byte(d.to_byte())
-    }
-    buf.to_bytes()
-  }
-}
-
-///|
-/// A tag-length-value: the `tag` byte, the definite length of `value`, then `value`.
-pub fn tlv(tag : Int32, value : Bytes) -> Bytes {
-  let buf = Buffer()
-  buf.write_byte(tag.to_byte())
-  buf.write_bytesview(length_of(value.length())[:])
-  buf.write_bytesview(value[:])
-  buf.to_bytes()
-}
-
-///|
-/// A DER INTEGER (tag 0x02) from a big-endian magnitude: strip redundant leading zero bytes,
-/// then prepend one 0x00 if the top bit is set, so the value stays non-negative (X.690 §8.3).
-pub fn integer(magnitude : Bytes) -> Bytes {
-  if magnitude.length() == 0 {
-    return tlv(0x02, b"\x00")
-  }
-  let mut start = 0
-  while start < magnitude.length() - 1 && magnitude[start] == b'\x00' {
-    start = start + 1
-  }
-  let stripped = magnitude[start:magnitude.length()].to_owned()
-  let value = if (stripped[0].to_int() & 0x80) != 0 {
-    let buf = Buffer()
-    buf.write_byte(b'\x00')
-    buf.write_bytesview(stripped[:])
-    buf.to_bytes()
-  } else {
-    stripped
-  }
-  tlv(0x02, value)
-}
-
-///|
-/// A DER OBJECT IDENTIFIER (tag 0x06) from its arcs (X.690 §8.19): the first byte encodes
-/// `40·arc1 + arc2`, and each later arc is base-128 big-endian with the high bit set on every
-/// byte but the last.
-pub fn oid(arcs : Array[Int32]) -> Bytes {
-  let body = Buffer()
-  body.write_byte((40 * arcs[0] + arcs[1]).to_byte())
-  for i = 2; i < arcs.length(); i = i + 1 {
-    let v = arcs[i]
-    let digits = []
-    let mut n = v
-    if n == 0 {
-      digits.push(0)
-    }
-    while n > 0 {
-      digits.push(n % 128)
-      n = n / 128
-    }
-    let be = digits.rev()
-    for j = 0; j < be.length(); j = j + 1 {
-      let last = j == be.length() - 1
-      body.write_byte((if last { be[j] } else { be[j] | 0x80 }).to_byte())
-    }
-  }
-  tlv(0x06, body.to_bytes())
-}
-
-///|
-/// A DER BIT STRING (tag 0x03) with no unused trailing bits: a leading 0x00 count then `content`.
-pub fn bit_string(content : Bytes) -> Bytes {
-  let buf = Buffer()
-  buf.write_byte(b'\x00')
-  buf.write_bytesview(content[:])
-  tlv(0x03, buf.to_bytes())
-}
-
-///|
-/// A DER OCTET STRING (tag 0x04).
-pub fn octet_string(content : Bytes) -> Bytes {
-  tlv(0x04, content)
-}
-
-///|
-/// A DER SEQUENCE (tag 0x30): the concatenated `elements`.
-pub fn sequence(elements : Array[Bytes]) -> Bytes {
-  let buf = Buffer()
-  for e in elements {
-    buf.write_bytesview(e[:])
-  }
-  tlv(0x30, buf.to_bytes())
-}
-
-///|
-/// A DER SET (tag 0x31): the concatenated `elements`.
-pub fn set_of(elements : Array[Bytes]) -> Bytes {
-  let buf = Buffer()
-  for e in elements {
-    buf.write_bytesview(e[:])
-  }
-  tlv(0x31, buf.to_bytes())
-}
-
-///|
-/// A DER NULL (tag 0x05, empty).
-pub fn null() -> Bytes {
-  tlv(0x05, b"")
-}
-
-///|
-/// A DER UTF8String (tag 0x0c).
-pub fn utf8_string(s : String) -> Bytes {
-  tlv(0x0c, @utf8.encode(s))
-}
-
-///|
-/// A DER UTCTime (tag 0x17), the `YYMMDDHHMMSSZ` form X.509 validity uses before 2050.
-pub fn utc_time(s : String) -> Bytes {
-  tlv(0x17, @utf8.encode(s))
-}
-
-///|
-/// A context-specific constructed value `[tag_num]` wrapping `content` (tag `0xA0 | tag_num`) —
-/// the EXPLICIT tagging X.509 uses for the certificate version and extensions.
-pub fn explicit(tag_num : Int32, content : Bytes) -> Bytes {
-  tlv(0xa0 | tag_num, content)
-}
-
-// The decoder below reads bytes a peer chose. Every length is measured against what is actually
-// left in the buffer before a single content byte is touched, and the arithmetic that does the
-// measuring runs in 64 bits: a 32-bit `offset + length` wraps negative for a length near 2^31,
-// and a wrapped comparison lets the element be read past the end of the buffer. The parser is
-// also DER-strict rather than BER-tolerant — indefinite lengths, non-minimal lengths and
-// non-minimal INTEGERs are refused — because a certificate that admits two encodings admits two
-// readings of the same identity.
-
-///|
-/// A refused encoding. `Malformed` is a hostile or corrupt certificate; `Unsupported` is
-/// well-formed DER this parser deliberately does not read, and the two are separated so a
-/// caller can log an interop gap without calling it an attack.
+/// A refused encoding. `Malformed` is a hostile or corrupt certificate;
+/// `Unsupported` is well-formed DER this parser deliberately does not read.
 #derive(Eq)
 pub(all) suberror Refused {
   Malformed(String)
@@ -169,7 +14,8 @@ pub(all) suberror Refused {
 }
 
 ///|
-/// DER errors print as the fault they are, so a rejected certificate names its own reason.
+/// DER errors print as the fault they are, so a rejected certificate names its
+/// own reason.
 pub impl Show for Refused with fn output(self, logger) {
   match self {
     Malformed(m) => logger.write_string("Malformed(" + m + ")")
@@ -178,8 +24,8 @@ pub impl Show for Refused with fn output(self, logger) {
 }
 
 ///|
-/// One decoded element: the tag byte, the contents, and `raw` — tag, length and contents
-/// together. `raw` is what a signature covers and how far to step to reach the next element.
+/// One decoded element: the tag byte, the contents, and `raw` — tag, length and
+/// contents together.
 pub(all) struct Tlv {
   tag : Int32
   value : BytesView
@@ -187,7 +33,8 @@ pub(all) struct Tlv {
 }
 
 ///|
-/// A decoded BIT STRING: the content bytes and how many low bits of the last byte are padding.
+/// A decoded BIT STRING: the content bytes and how many low bits of the last
+/// byte are padding.
 #derive(Eq, Debug)
 pub(all) struct Bits {
   bytes : Bytes
@@ -195,8 +42,8 @@ pub(all) struct Bits {
 }
 
 ///|
-/// Whether bit `i` is set, counting from the most significant bit of the first byte — the
-/// numbering X.509 uses for keyUsage. Bits inside the padding, or past the end, read as unset.
+/// Whether bit `i` is set, counting from the most significant bit of the first
+/// byte — the numbering X.509 uses for keyUsage.
 pub fn Bits::get(self : Bits, i : Int32) -> Bool {
   if i < 0 || i >= self.bytes.length() * 8 - self.unused {
     return false
@@ -205,9 +52,7 @@ pub fn Bits::get(self : Bits, i : Int32) -> Bool {
 }
 
 ///|
-/// Read the element at the head of `input`. Raises rather than reading past the end: the length
-/// is checked against the bytes that remain, in 64-bit arithmetic so a length near 2^31 cannot
-/// wrap the check.
+/// Read the element at the head of `input`.
 pub fn read(input : BytesView) -> Tlv raise Refused {
   if input.length() < 2 {
     raise Malformed("truncated header")
@@ -251,9 +96,8 @@ pub fn read(input : BytesView) -> Tlv raise Refused {
 }
 
 ///|
-/// Read the one element that is the whole of `input`. Bytes after it are an error — a
-/// certificate with a payload glued to its end is two documents, and the second one is not
-/// covered by the signature over the first.
+/// Read the one element that is the whole of `input`. Bytes after it are an
+/// error.
 pub fn only(input : BytesView) -> Tlv raise Refused {
   let t = read(input)
   if t.raw.length() != input.length() {
@@ -263,7 +107,32 @@ pub fn only(input : BytesView) -> Tlv raise Refused {
 }
 
 ///|
-/// Whether `tag` is the context-specific `[n]` of an IMPLICIT or EXPLICIT field.
+/// Recursively validate DER structure and enforce a maximum nesting depth.
+pub fn validate_depth(
+  input : BytesView,
+  max_depth~ : Int32 = 32,
+) -> Tlv raise Refused {
+  let root = only(input)
+  check_depth(root, max_depth)
+  root
+}
+
+///|
+fn check_depth(t : Tlv, remaining : Int32) -> Unit raise Refused {
+  if remaining < 0 {
+    raise Malformed("nesting depth exceeded")
+  }
+  if (t.tag & 0x20) != 0 {
+    let children = t.items()
+    for c in children {
+      check_depth(c, remaining - 1)
+    }
+  }
+}
+
+///|
+/// Whether `tag` is the context-specific `[n]` of an IMPLICIT or EXPLICIT
+/// field.
 pub fn context(tag : Int32, n : Int32) -> Bool {
   (tag & 0xc0) == 0x80 && (tag & 0x1f) == n
 }
@@ -351,8 +220,7 @@ pub fn Tlv::bits(self : Tlv) -> Bits raise Refused {
 }
 
 ///|
-/// An OBJECT IDENTIFIER in dotted-decimal form. The first octet packs two arcs (X.690 §8.19.4);
-/// the rest are base-128, high bit set on every byte but an arc's last.
+/// An OBJECT IDENTIFIER in dotted-decimal form.
 pub fn Tlv::oid(self : Tlv) -> String raise Refused {
   if self.tag != 0x06 {
     raise Malformed("not an OBJECT IDENTIFIER")
@@ -372,7 +240,6 @@ pub fn Tlv::oid(self : Tlv) -> String raise Refused {
     if fresh && b == 0x80 {
       raise Malformed("non-minimal OID arc")
     }
-    // Capped so a long run of continuation octets cannot overflow the accumulator itself.
     if acc > 0x1ffffffL {
       raise Unsupported("OID arc over 32 bits")
     }
@@ -398,9 +265,7 @@ pub fn Tlv::oid(self : Tlv) -> String raise Refused {
 }
 
 ///|
-/// Octets of one of the ASCII string types as text. Taken on its own because a subjectAltName
-/// tags its entries with the field number, not the string type, so the octets arrive with nothing
-/// left to dispatch on.
+/// Octets of one of the ASCII string types as text.
 pub fn ascii(v : BytesView) -> String raise Refused {
   for i in 0..<v.length() {
     if v[i].to_int() >= 0x80 {
@@ -411,16 +276,12 @@ pub fn ascii(v : BytesView) -> String raise Refused {
 }
 
 ///|
-/// A DirectoryString or IA5String as text — the string types an X.509 Name and a SAN entry are
-/// written in. UniversalString is refused: it is UTF-32 and no certificate in practice uses it.
+/// A DirectoryString or IA5String as text.
 pub fn Tlv::text(self : Tlv) -> String raise Refused {
   let v = self.value
   match self.tag {
     0x0c => @utf8.decode_lossy(v)
-    // PrintableString, IA5String, NumericString, VisibleString: ASCII alphabets, so a high bit
-    // is a smuggled byte rather than a character.
     0x13 | 0x16 | 0x12 | 0x1a => ascii(v)
-    // TeletexString, read as Latin-1: what the certificates that still emit it mean by it.
     0x14 => {
       let chars = []
       for i in 0..<v.length() {
@@ -448,7 +309,6 @@ pub fn Tlv::text(self : Tlv) -> String raise Refused {
 }
 
 ///|
-/// Read `n` ASCII digits at `off`.
 fn digits(v : BytesView, off : Int32, n : Int32) -> Int32 raise Refused {
   let mut acc = 0
   for i in 0..<n {
@@ -462,9 +322,7 @@ fn digits(v : BytesView, off : Int32, n : Int32) -> Int32 raise Refused {
 }
 
 ///|
-/// A UTCTime or GeneralizedTime as seconds since the Unix epoch. RFC 5280 §4.1.2.5 pins both to
-/// the seconds-and-`Z` form, and a two-digit year to 1950..2049, so the other shapes X.690
-/// allows are refused rather than guessed at.
+/// A UTCTime or GeneralizedTime as seconds since the Unix epoch.
 pub fn Tlv::time(self : Tlv) -> Int64 raise Refused {
   let v = self.value
   let (year, off) = match self.tag {
@@ -491,9 +349,6 @@ pub fn Tlv::time(self : Tlv) -> Int64 raise Refused {
   let hour = digits(v, off + 4, 2)
   let minute = digits(v, off + 6, 2)
   let second = digits(v, off + 8, 2)
-  // The shape above is DER's; whether the day exists and how far it lies from 1970
-  // is the calendar's. A second of 60 is refused even though a calendar allows it,
-  // because RFC 5280 pins validity to 00..59.
   let date = @moondate.Date::new(year, month, day) catch {
     _ => raise Malformed("time out of range")
   }

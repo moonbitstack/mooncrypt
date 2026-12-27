@@ -18,6 +18,7 @@ pub let size : Int32
 pub struct PrivateKey {
   d : @bigint.BigInt
 }
+pub fn PrivateKey::decrypt(Self, BytesView) -> Bytes raise @spec.Broken
 pub fn PrivateKey::encode(Self) -> Bytes
 pub fn PrivateKey::from_big(@bigint.BigInt) -> Self raise @spec.Broken
 pub fn[S : @moonseed.Source] PrivateKey::generate(S) -> Self raise @moonseed.Unavailable
@@ -32,6 +33,8 @@ pub(all) struct PublicKey {
   y : @bigint.BigInt
 }
 pub fn PublicKey::encode(Self) -> Bytes
+pub fn[S : @moonseed.Source] PublicKey::encrypt(Self, BytesView, S) -> Bytes raise @spec.Broken
+pub fn PublicKey::encrypt_with_k(Self, BytesView, BytesView) -> Bytes raise @spec.Broken
 pub fn PublicKey::new(BytesView) -> Self raise @spec.Broken
 pub fn PublicKey::verify(Self, BytesView, BytesView) -> Bool
 pub fn PublicKey::verify_with(Self, BytesView, BytesView, id? : BytesView) -> Bool

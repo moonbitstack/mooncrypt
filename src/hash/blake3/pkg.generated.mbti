@@ -14,15 +14,26 @@ pub let chunk : Int32
 
 pub fn derive_key(BytesView, BytesView, len? : Int32) -> Bytes
 
+pub fn encode_bao_slice(BytesView, Int32) -> BaoSlice raise @spec.Broken
+
 pub fn hash(BytesView) -> Bytes
 
 pub fn keyed_hash(BytesView, BytesView, len? : Int32) -> Bytes raise @spec.Broken
 
 pub let size : Int32
 
+pub fn verify_bao_slice(BaoSlice, BytesView) -> Bool
+
 // Errors
 
 // Types and methods
+pub(all) struct BaoSlice {
+  chunk_index : Int32
+  chunk_count : Int32
+  data : Bytes
+  proof : Array[(Bool, Bytes)]
+}
+
 type Hasher
 pub fn Hasher::block(Self) -> Int32
 pub fn Hasher::derive_key(BytesView) -> Self
@@ -34,6 +45,7 @@ pub fn Hasher::reset(Self) -> Unit
 pub fn Hasher::size(Self) -> Int32
 pub fn Hasher::write(Self, BytesView) -> Unit
 pub impl @spec.Hash for Hasher
+pub impl @spec.Xof for Hasher
 
 // Type aliases
 
